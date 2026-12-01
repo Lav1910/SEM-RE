@@ -67,7 +67,11 @@
         var t = hsl(a[i], a[i + 1], a[i + 2]);
         if (mode === 'flip') t[2] = 1 - t[2];
         c = hslToRgb(t[0], t[1], t[2]);
-        for (var n = 0; relLum(c[0], c[1], c[2]) < 0.15 && n < 30; n++) { t[2] = Math.min(1, t[2] + 0.035); c = hslToRgb(t[0], t[1], t[2]); }
+        var want = t[1] < 0.22 ? 0.62 : 0.28;  // greys and black become light grey/white; colours a clearly bright version
+        if (relLum(c[0], c[1], c[2]) < want) {
+          if (t[1] >= 0.22) t[1] = Math.min(1, t[1] * 1.1);
+          for (var n = 0; relLum(c[0], c[1], c[2]) < want && n < 40; n++) { t[2] = Math.min(1, t[2] + 0.025); c = hslToRgb(t[0], t[1], t[2]); }
+        }
         cache[key] = c;
       }
       a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2];
@@ -120,7 +124,7 @@
     // change 91: how strongly the artwork stands out, sampled for the light stage and for a dark one
     // only edge pixels count (artwork next to transparency): text inside a badge or a filled shape sits on the logo's
     // own colours, not on our stage, so it doesn't affect whether the logo stands out
-    var ink = [], solid = 0, lightInside = 0;
+    var ink = [], solid = 0, lightInside = 0, darkInside = 0;
     if (clear) {
       for (var yy = y0; yy <= y1; yy++) {
         for (var xx = x0; xx <= x1; xx++) {
@@ -128,7 +132,7 @@
           if (px[j + 3] < 160) continue;
           solid++;
           if (alphaAt(xx - 2, yy) < 24 || alphaAt(xx + 2, yy) < 24 || alphaAt(xx, yy - 2) < 24 || alphaAt(xx, yy + 2) < 24) ink.push([px[j], px[j + 1], px[j + 2]]);
-          else if (relLum(px[j], px[j + 1], px[j + 2]) > 0.55) lightInside++;  // light detail enclosed by the artwork
+          else { var li = relLum(px[j], px[j + 1], px[j + 2]); if (li > 0.45) lightInside++; else if (li < 0.06) darkInside++; }
         }
       }
     }
@@ -136,7 +140,7 @@
     Object.keys(buckets).forEach(function (k2) { if (!top || buckets[k2].w > top.w) top = buckets[k2]; });
     var brand = top && top.w > 3 ? [Math.round(top.r / top.w), Math.round(top.g / top.w), Math.round(top.b / top.w)] : null;
     if (badge && !brand) brand = bg.map(Math.round);
-    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear, knock: knock, bg: bg, lightInside: solid ? lightInside / solid : 0 };
+    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear, knock: knock, bg: bg, lightInside: solid ? lightInside / solid : 0, darkInside: solid ? darkInside / solid : 0 };
   }
 
   function stage(img) {
@@ -152,7 +156,8 @@
     var sx = info.box[0] / info.k, sy = info.box[1] / info.k, sw = (info.box[2] - info.box[0] + 1) / info.k, sh = (info.box[3] - info.box[1] + 1) / info.k;
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
     var G = glassMode(), plan = null;
-    if (G && info.clear && !info.badge && info.ink.length && legible(info.ink, GLASS_L) < 0.85) plan = info.lightInside > 0.08 ? 'flip' : 'lift';
+    var boxed = info.darkInside > 0.4 && info.lightInside > 0.02;  // its own dark box with light lettering: reads as it is
+    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, GLASS_L) < 0.85) plan = 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
     if (!isSvg) {
