@@ -137,9 +137,3 @@ body.ks .cc { --r:12px; }
 /* the client sub-menu keeps its indent for the section dots (the shared menu padding would cover it) */
 body.ks .cc-side .side-sec { padding-left:24px; }
 body.ks .cc-side .side-sec.has-brand { padding-left:8px; }
-
-/* change 96: Delivery's menus share the signature green-teal (keystone.css loads last, so it says so explicitly) */
-body.ks.glass :is(.rail, .side) { background:radial-gradient(120% 60% at 100% 0%, rgba(63,214,216,.10) 0%, transparent 55%), linear-gradient(180deg, #15423F 0%, #103433 45%, #0C2A2B 100%) !important; background-attachment:fixed !important; }
-body.ks.glass .rail-item { color:rgba(236,241,241,.62); }
-body.ks.glass .rail-item:hover, body.ks.glass .side-link:hover { background:rgba(255,255,255,.06); }
-body.ks.glass .rail-item.on, body.ks.glass .side-link.on { background:rgba(255,255,255,.09); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.08); }
