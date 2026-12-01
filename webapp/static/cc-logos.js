@@ -157,7 +157,7 @@
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
     var G = glassMode(), plan = null;
     var boxed = info.fill > 0.55 && info.darkInside > 0.4 && info.lightInside > 0.02;  // the whole logo is a dark box/badge with light lettering: reads as it is
-    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, GLASS_L) < 0.85) plan = 'lift';
+    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, GLASS_L) < 0.95) plan = 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
     if (!isSvg) {
