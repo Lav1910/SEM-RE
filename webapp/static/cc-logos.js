@@ -42,6 +42,14 @@
   /* ---- change 92: dark glass look. Every logo sits on the same black-teal glass stage, so the logo itself adapts ---- */
   function glassMode() { return document.body.classList.contains('glass'); }
   var GLASS_L = 0.011;  // luminance of the black-teal stage
+  var TEAL_L = 0.105;   // change 97: luminance of the HBM teal stage behind All clients logos in the light look
+  // the stage a logo sits on: dark glass everywhere in the Dark look; in the light look, the All clients tiles sit on
+  // HBM teal. Returns its luminance, or null for the light, brand-tinted stages (unchanged).
+  function stageLum(holder) {
+    if (glassMode()) return GLASS_L;
+    if (document.body.classList.contains('ks') && holder.classList.contains('tile-logo') && holder.closest('.cc-tiles')) return TEAL_L;
+    return null;
+  }
   function hslToRgb(h, s, l) {
     if (!s) { var v = Math.round(l * 255); return [v, v, v]; }
     function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
@@ -78,7 +86,7 @@
     }
   }
 
-  function analyse(img) {
+  function analyse(img, onDark) {
     var nw = img.naturalWidth || 300, nh = img.naturalHeight || 150;
     var k = Math.min(1, 480 / Math.max(nw, nh));
     var w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
@@ -97,7 +105,7 @@
     var badge = !clear && !whiteBg && pts.every(function (p) { return dist(p, bg) < 60; });
     var knock = false;
     // dark glass: a logo printed on a white or a dark rectangle loses the rectangle, so it sits on the glass stage
-    if (glassMode() && !clear && (whiteBg || (badge && lum(bg[0], bg[1], bg[2]) < 0.25))) { knockWhite(px, bg); clear = true; whiteBg = false; badge = false; knock = true; }
+    if (onDark && !clear && (whiteBg || (badge && lum(bg[0], bg[1], bg[2]) < 0.25))) { knockWhite(px, bg); clear = true; whiteBg = false; badge = false; knock = true; }
 
     var x0 = w, y0 = h, x1 = -1, y1 = -1, exposed = 0, n = 0, buckets = {};
     function alphaAt(xx, yy) { return (xx < 0 || yy < 0 || xx >= w || yy >= h) ? 0 : px[(yy * w + xx) * 4 + 3]; }
@@ -150,15 +158,16 @@
     var holder = img.closest('.tile-logo, .hero-logo');
     if (!holder) return;
     var info;
-    try { info = analyse(img); } catch (e) { info = null; }  // an image we can't read is simply shown as it is
+    var stageL = stageLum(holder);
+    try { info = analyse(img, stageL !== null); } catch (e) { info = null; }  // an image we can't read is simply shown as it is
     if (!info) { holder.classList.add('lg-ready'); return; }
     var nw = img.naturalWidth || 300, nh = img.naturalHeight || 150;
     var isSvg = img.dataset.type === 'svg';  // vector: already sharp, and without a fixed size it can't be cropped reliably
     var sx = info.box[0] / info.k, sy = info.box[1] / info.k, sw = (info.box[2] - info.box[0] + 1) / info.k, sh = (info.box[3] - info.box[1] + 1) / info.k;
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
-    var G = glassMode(), plan = null;
+    var G = stageL !== null, plan = null;
     var boxed = info.fill > 0.55 && info.darkInside > 0.4 && info.lightInside > 0.02;  // the whole logo is a dark box/badge with light lettering: reads as it is
-    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, GLASS_L) < 0.95) plan = 'lift';
+    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, stageL) < 0.95) plan = 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
     if (!isSvg) {
