@@ -129,3 +129,7 @@ body.ks :is(.ctile, .cc-chan):focus-visible { outline:2px solid var(--teal-b); o
 /* sentence case for the shared eyebrow label and quiet folder counts in the Delivery menu */
 body.ks :is(.eyebrow-sm, .eyebrow) { text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; color:var(--muted); }
 body.ks .space-count { background:none !important; color:var(--muted); font-family:var(--ks-mono); font-size:12px; padding:0; }
+
+/* the Delivery wrapper sets its own light tokens; in the dark look they follow the graphite ramp too */
+body.ks.glass .cc { --soft-line:rgba(236,241,241,.08); --panel:#1E2122; --shadow:none; --shadow-hover:none; --lift:none; }
+body.ks .cc { --r:12px; }
