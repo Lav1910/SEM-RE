@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {# change 31: the client's interactive page. Visibility Overview and Competitor Research only, read-only, no sign-in. #}
+{% block theme %}{% endblock %}{# client-facing: keeps the light HBM look #}
 {% block title %}{{ views_nav[view] }}: {{ A.profile.name or a.domain }}{% endblock %}
 {% block body %}
 <div class="client-page">
