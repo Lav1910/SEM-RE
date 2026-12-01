@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% import "_cc.html" as m %}
+{% block theme %}{{ super() }} ks{% endblock %}
+{% block tail_css %}<link rel="stylesheet" href="{{ url_for('static', filename='keystone.css') }}">{% endblock %}
 {% block title %}{% block cc_title %}Delivery{% endblock %} · Command Center{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300&family=IBM+Plex+Mono:wght@400&display=swap"><script>try { if (!sessionStorage.getItem("ksSeen")) { document.documentElement.classList.add("ks-first"); sessionStorage.setItem("ksSeen", "1"); } } catch (e) {}</script><link rel="stylesheet" href="{{ url_for('static', filename='cc.css') }}"><script src="{{ url_for('static', filename='cc-logos.js') }}" defer></script>{% endblock %}
 {# change 69: the Delivery area has its own side menu, like Audits and an audit report, so it reads as one app #}
@@ -29,7 +32,7 @@
     <a class="side-link side-client {{ 'on' if cl.id == (cc_client_id or 0) }}" href="{{ url_for('cc_client', cid=cl.id) }}">
       <svg class="folder" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25c0-.83.67-1.5 1.5-1.5h3.1l1.4 1.5h5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5h-9.5c-.83 0-1.5-.67-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
       <span class="cn">{{ cl.name }}</span>
-      <i class="side-dot {{ cl.health or 'amber' }}" title="{{ (cl.health or 'amber')|capitalize }}" aria-hidden="true"></i><span class="sr-only"> ({{ cl.health or 'amber' }})</span>
+      <span class="side-dot {{ cl.health or 'amber' }}" title="{{ (cl.health or 'amber')|capitalize }}" aria-hidden="true">{{ m.icon(cl.health or 'amber') }}</span><span class="sr-only"> ({{ cl.health or 'amber' }})</span>
     </a>
     {% endfor %}
   </details>

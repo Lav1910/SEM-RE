@@ -1,0 +1,127 @@
+/* Change 93: Keystone (the Delivery panel), unslopped.
+   Method: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop
+
+   Direction
+   - Product: shows HBM's SEO team, client by client, whether each home-builder client got what they pay for this
+     month and what needs attention.
+   - Character: exact, steady, accountable.
+   - World: a site office at the end of the day: plan sheets, punch lists, sign-off stamps.
+   - Moment: per client, what was delivered against what was promised this month (the tile meter).
+   - Signature: the keystone wedge as the status mark (solid = needs action, half = at risk, outline = on track).
+
+   Loaded last on Delivery pages (body.ks). The dark look becomes plain graphite surfaces with hairlines: no blur,
+   no glow, no colour washes. HBM teal is the one accent: the primary selection, focus and the delivery meter. */
+
+/* ---------- signature: the keystone status mark ---------- */
+body.ks { --ks-red:#B42318; --ks-amber:#A45B06; --ks-green:#0F7A55; --ks-paused:#7A898B; --ks-mono:'IBM Plex Mono', ui-monospace, monospace; }
+body.ks.glass { --ks-red:#E5484D; --ks-amber:#E2A33B; --ks-green:#4CC38A; --ks-paused:#838C8D; }
+body.ks .ksm { width:14px; height:14px; flex:none; display:inline-block; vertical-align:-2px; }
+body.ks :is(.ksm-red, .red > .ksm, .ksm.red) { color:var(--ks-red); }
+body.ks :is(.ksm-amber) { color:var(--ks-amber); }
+body.ks :is(.ksm-green) { color:var(--ks-green); }
+body.ks :is(.ksm-paused) { color:var(--ks-paused); }
+
+/* ---------- 2. colour (dark look): one graphite ramp with a faint teal-ink tint ---------- */
+body.ks.glass {
+  --ink:#ECF1F1; --ink2:#A2ABAC; --muted:#838C8D; --deep:#ECF1F1;
+  --line:rgba(236,241,241,.08); --line2:rgba(236,241,241,.13); --soft-line:rgba(236,241,241,.08);
+  --ground:#131516; --paper:#181B1C; --paper-edge:rgba(236,241,241,.08); --panel:#1E2122;
+  --soft:#1E2122; --wash:#212526; --rail:#0E1011; --side:#0E1011;
+  --gx-paper:#181B1C; --gx-soft:#1E2122; --gx-wash:#212526; --gx-line2:rgba(236,241,241,.13);
+  --gx-bad:transparent; --gx-warn:transparent; --gx-good:transparent;
+  --teal:#2CCACD; --teal-b:#2CCACD;
+  --good:#4CC38A; --warn:#E2A33B; --bad:#E5484D; --info:#8DB4E6;
+  --good-bg:rgba(76,195,138,.10); --warn-bg:rgba(226,163,59,.10); --bad-bg:rgba(229,72,77,.10); --info-bg:rgba(141,180,230,.10);
+  --glass-blur:none; --glass-shadow:none; --shadow:none; --shadow-hover:none; --lift:none;
+  background:#131516;
+}
+body.ks.glass * { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+body.ks.glass ::selection { background:rgba(44,202,205,.28); }
+
+/* shell: the deepest step, quiet active rows (a surface step and a hairline highlight, no glow) */
+body.ks.glass :is(.rail, .side) { background:#0E1011; border-right:1px solid var(--line); }
+body.ks.glass .rail-item { color:#838C8D; }
+body.ks.glass .rail-item:hover { background:#181B1C; color:var(--ink); }
+body.ks.glass .rail-item.on { background:#1E2122; color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px var(--line); }
+body.ks.glass .rail-item.on svg { filter:none; }
+body.ks.glass .rail-logo img { filter:brightness(2.1) saturate(1.2); }
+body.ks.glass .side-link { color:var(--ink2); }
+body.ks.glass .side-link:hover { background:#181B1C; color:var(--ink); }
+body.ks.glass .side-link.on { background:#1E2122; color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+
+/* surfaces: one card step with a hairline */
+body.ks.glass :is(.card, .panel, .ctile, .cc-hero, .cc-sum, .cc-stats, .cc-chan, .src-tile, .post-card, .al-row, .cc-board, .cc-tile, .cc-headcard, .cc-banner, .src-line) {
+  background:#181B1C !important; border:1px solid var(--line) !important; box-shadow:none !important; }
+body.ks.glass .cc-sum > div { background:transparent !important; border:0 !important; border-left:1px solid var(--line) !important; }
+body.ks.glass .cc-sum > div:first-child { border-left:0 !important; }
+
+/* controls: off-white primary, raised secondary, raised inputs */
+body.ks.glass .btn-primary, body.ks.glass .btn-dark { background:#ECF1F1; color:#0E1011; border-color:transparent; box-shadow:inset 0 1px 0 rgba(255,255,255,.12); }
+body.ks.glass .btn-primary:hover, body.ks.glass .btn-dark:hover { background:#FFFFFF; }
+body.ks.glass .btn-ghost { background:#1E2122; color:var(--ink); border-color:var(--line2); }
+body.ks.glass .btn-ghost:hover { background:#232728; border-color:rgba(236,241,241,.2); }
+body.ks.glass :is(input[type=text], input[type=email], input[type=number], input[type=url], input[type=search], input[type=date], textarea, select) {
+  background:#1E2122 !important; border-color:var(--line2) !important; color:var(--ink); box-shadow:none !important; }
+body.ks.glass :is(.cc-seg) { background:#181B1C; border:1px solid var(--line2) !important; }
+body.ks.glass .cc-seg button[aria-pressed="true"] { background:#232728; color:var(--ink); }
+
+/* client logos: the same flat raised stage for every logo (cc-logos.js still repaints logos that wouldn't read) */
+body.ks.glass :is(.tile-logo, .hero-logo, .setup-logo) { background:#1E2122 !important; box-shadow:inset 0 -1px 0 var(--line) !important; }
+body.ks.glass :is(.tile-logo, .hero-logo)::after { display:none; }
+body.ks.glass :is(.tile-logo, .hero-logo, .setup-logo) img { filter:none; }
+body.ks.glass :is(.tile-logo, .hero-logo).lg-white img { filter:brightness(0) invert(1); }
+
+/* ---------- 2. colour (both looks): the summary band is a plain surface, counts are numbers ---------- */
+body.ks .cc-stats { background:var(--gx-paper, #fff) !important; border:1px solid var(--line) !important; box-shadow:none !important; }
+body.ks .cc-stats .cc-stat { border-left:1px solid var(--line); }
+body.ks .cc-stats .cc-stat:first-child { border-left:0; }
+body.ks .cc-stats .cc-stat:hover { background:var(--soft); }
+body.ks .cc-stats .n { color:var(--ink); font-family:var(--ks-mono); font-weight:400; font-size:28px; }
+body.ks .cc-stats .n small { color:var(--muted); font-family:var(--font); font-size:13px; }
+body.ks .cc-stats .l { color:var(--ink2); font-size:13px; }
+body.ks .cc-dot { width:auto; height:auto; background:none !important; box-shadow:none !important; border-radius:0; display:inline-flex; }
+
+/* ---------- 3. icons: one size, text-role colour ---------- */
+body.ks .cc-chan svg:not(.ksm) { color:var(--muted); }
+
+/* ---------- 5. type: sentence-case labels, mono for figures and meta ---------- */
+body.ks .ccf-l { text-transform:none; letter-spacing:0; font-size:12px; font-weight:500; color:var(--muted); }
+body.ks .cc-kicker { color:var(--muted); font-size:13px; }
+body.ks :is(.cc-meta, .cc-filters .count, .tile-meta, .cc-sum .s) { font-variant-numeric:tabular-nums; }
+body.ks :is(.ch-nums .n, .ckpi .v, .cc-sum .v) { font-variant-numeric:tabular-nums; }
+
+/* ---------- 7. details: no pills; status is the keystone mark plus words ---------- */
+body.ks .side-count { background:none !important; color:var(--muted) !important; font-family:var(--ks-mono); font-size:12px; font-weight:400; padding:0 !important; min-width:0; }
+body.ks .cc-side .side-dot { width:auto; height:auto; background:none !important; border-radius:0; transform:none; clip-path:none; display:inline-flex; }
+body.ks .cc-side .side-dot .ksm { width:12px; height:12px; }
+body.ks .tag { background:none !important; padding:0; border-radius:0; font-size:12px; font-weight:500; }
+body.ks .tile-health { display:none; }
+body.ks .tile-status { background:none !important; padding:0 !important; border-radius:0; margin-top:8px; color:var(--ink2) !important; font-weight:400; gap:8px; }
+body.ks .tile-status .ksm { width:13px; height:13px; }
+body.ks .tile-status.red .ksm { color:var(--ks-red); } body.ks .tile-status.amber .ksm { color:var(--ks-amber); } body.ks .tile-status.green .ksm { color:var(--ks-green); }
+body.ks .cc-health-big { background:none !important; border:1px solid var(--line); color:var(--ink) !important; padding:8px 12px; border-radius:8px; gap:8px; font-weight:500; }
+body.ks .cc-health-big .ksm { width:16px; height:16px; }
+body.ks .cc-health-big.red .ksm { color:var(--ks-red); } body.ks .cc-health-big.amber .ksm { color:var(--ks-amber); } body.ks .cc-health-big.green .ksm { color:var(--ks-green); }
+body.ks .cc-sum .v .ksm { width:16px; height:16px; }
+
+/* ---------- 8. the moment: delivered against promised this month ---------- */
+body.ks .tile-meter { display:grid; gap:8px; margin-top:12px; width:100%; }
+body.ks .tm-row { display:grid; grid-template-columns:88px minmax(0, 1fr) 36px; align-items:center; gap:8px; }
+body.ks .tm-l { font-size:12px; color:var(--muted); white-space:nowrap; }
+body.ks .tm-bar { position:relative; height:6px; display:flex; gap:2px; }
+body.ks .tm-bar i { flex:1; border-radius:2px; background:var(--line2); }
+body.ks .tm-bar i.on { background:var(--teal-b); }
+body.ks .tm-bar:not(.seg) { background:var(--line2); border-radius:2px; overflow:hidden; }
+body.ks .tm-bar:not(.seg) i.fill { flex:none; width:var(--p); background:var(--teal-b); border-radius:0; }
+body.ks .tm-v { font-family:var(--ks-mono); font-size:12px; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; }
+body.ks .tm-v span { color:var(--muted); }
+body:not(.glass).ks .tm-bar i.on, body:not(.glass).ks .tm-bar:not(.seg) i.fill { background:var(--teal); }
+
+/* ---------- 6. layout: the dashboard channels get a rhythm (content wide, the rest in pairs) ---------- */
+body.ks .cc-chans .cc-chan:first-child { grid-column:1 / -1; }
+
+/* ---------- 9. motion: colour and surface changes only; nothing lifts or glows on hover ---------- */
+body.ks :is(.ctile, .cc-chan, .cc-stats .cc-stat) { transition:background-color .15s cubic-bezier(.22, 1, .36, 1), border-color .15s cubic-bezier(.22, 1, .36, 1) !important; }
+body.ks :is(.ctile, .cc-chan):hover { transform:none !important; box-shadow:none !important; border-color:var(--line2) !important; }
+body.ks.glass :is(.ctile, .cc-chan):hover { background:#1B1E1F !important; }
+body.ks :is(.ctile, .cc-chan):focus-visible { outline:2px solid var(--teal-b); outline-offset:2px; box-shadow:none !important; }

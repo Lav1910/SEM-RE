@@ -32,7 +32,7 @@
     (strip.scope, 'Scope missing', 'red', url_for('cc_portfolio', flag='scope_missing'), ''),
     (strip.sources, 'Data sources off', 'amber', url_for('cc_sync'), '')] %}
   {% for n, label, sev, href, extra in items %}
-  <a class="cc-stat" href="{{ href }}"><span class="n">{{ n }}{% if extra %}<small>{{ extra }}</small>{% endif %}</span><span class="l"><i class="cc-dot {{ sev if n else 'green' }}" aria-hidden="true"></i>{{ label }}</span></a>
+  <a class="cc-stat" href="{{ href }}"><span class="n">{{ n }}{% if extra %}<small>{{ extra }}</small>{% endif %}</span><span class="l"><span class="cc-dot {{ sev if n else 'green' }}" aria-hidden="true">{{ m.icon(sev if n else 'green') }}</span>{{ label }}</span></a>
   {% endfor %}
 </div>
 
@@ -62,6 +62,16 @@
     <div class="tile-body">
       <div class="tile-name">{{ r.c.name }}</div>
       <div class="tile-meta">{{ r.c.package or 'Package not set' }}{% if r.am %} · {{ r.am }}{% endif %}</div>
+      {%- set owed_rows = [] %}{% for item, lab in (('blog', 'Blogs'), ('gbp_post', 'Profile posts'), ('report', 'Report')) %}{% set cl = r.cells.get(item) %}{% if cl and cl.owed and cl.owed > 0 %}{% set _ = owed_rows.append((lab, cl)) %}{% endif %}{% endfor %}
+      {%- if owed_rows %}
+      <div class="tile-meter" aria-label="Delivered this month">
+        {%- for lab, cl in owed_rows %}{% set owed = cl.owed|int %}{% set got = [cl.counted|int, owed]|min %}
+        <div class="tm-row {{ 'full' if got >= owed }}"><span class="tm-l">{{ lab }}</span>
+          <span class="tm-bar{{ ' seg' if owed <= 8 }}" style="--p:{{ (100 * got / owed)|round|int }}%">{% if owed <= 8 %}{% for i in range(owed) %}<i class="{{ 'on' if i < got }}"></i>{% endfor %}{% else %}<i class="fill"></i>{% endif %}</span>
+          <span class="tm-v">{{ got }}<span>/{{ owed }}</span></span></div>
+        {%- endfor %}
+      </div>
+      {%- endif %}
       <div class="tile-status {{ r.status.sev }}">{{ m.icon(r.status.sev) }}<span>{{ r.status.text }}</span></div>
     </div>
   </a>
