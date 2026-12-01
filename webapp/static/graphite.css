@@ -1,0 +1,75 @@
+/* Change 94: the dark look, unslopped app-wide (method: unslop by Damir Sokolovsky, @heydamir, CC BY 4.0).
+   Loaded after glass.css on every page whose body has class "glass" (the person's "Dark" choice). Turns the frosted
+   look into plain graphite: one neutral ramp with a faint teal-ink tint, hairline borders, surface steps for depth,
+   no blur, no glows, no colour washes. HBM teal stays the single accent (selection, focus, key figures).
+   Client-facing pages never carry the class and are unaffected. Keystone (Delivery) adds its own details in keystone.css. */
+
+body.glass {
+  --ink:#ECF1F1; --ink2:#A2ABAC; --muted:#838C8D; --deep:#ECF1F1;
+  --line:rgba(236,241,241,.08); --line2:rgba(236,241,241,.13); --soft-line:rgba(236,241,241,.08);
+  --ground:#131516; --paper:#181B1C; --paper-edge:rgba(236,241,241,.08); --panel:#1E2122;
+  --soft:#1E2122; --wash:#212526; --rail:#0E1011; --side:#0E1011;
+  --gx-paper:#181B1C; --gx-soft:#1E2122; --gx-wash:#212526; --gx-line2:rgba(236,241,241,.13); --gx-edge:rgba(236,241,241,.08);
+  --teal:#2CCACD; --teal-b:#2CCACD;
+  --good:#4CC38A; --warn:#E2A33B; --bad:#E5484D; --info:#8DB4E6;
+  --good-bg:rgba(76,195,138,.10); --warn-bg:rgba(226,163,59,.10); --bad-bg:rgba(229,72,77,.10); --info-bg:rgba(141,180,230,.10);
+  --gx-good:rgba(76,195,138,.10); --gx-warn:rgba(226,163,59,.10); --gx-bad:rgba(229,72,77,.10); --gx-info:rgba(141,180,230,.10);
+  --glass-blur:none; --glass-shadow:none; --shadow:none; --shadow-hover:none; --lift:none; --glow:transparent;
+  --emerald-bg:#0E1011;
+  background:#131516;
+}
+body.glass * { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+body.glass ::selection { background:rgba(44,202,205,.28); color:#fff; }
+
+/* shell: the deepest step; the active row is a surface step with a hairline highlight, never a glow */
+body.glass :is(.rail, .side) { background:#0E1011 !important; border-right:1px solid var(--line); box-shadow:none; }
+body.glass .rail-item { color:#838C8D; }
+body.glass .rail-item:hover { background:#181B1C; color:var(--ink); }
+body.glass .rail-item.on { background:#1E2122; color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px var(--line); }
+body.glass .rail-item.on svg { filter:none; }
+body.glass .rail-logo img { filter:brightness(2.1) saturate(1.2); }
+body.glass .side-link { color:var(--ink2); }
+body.glass .side-link:hover { background:#181B1C; color:var(--ink); }
+body.glass .side-link.on { background:#1E2122; color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+
+/* surfaces: one card step with a hairline */
+body.glass :is(.card, .panel, .tile-tabs, .login-card, .acct-card, .todo-pad, .todo-stats, .hist-kpi, .kpi-card, .src-tile, .post-card, .al-row, .cc-board, .cc-tile, .src-line, .modal, .dialog, .pop, .menu) {
+  background:#181B1C; border-color:var(--line); box-shadow:none; }
+body.glass .acct-band { background:#181B1C; border:1px solid var(--line); box-shadow:none; color:var(--ink); }
+body.glass .todo-pad { background-image:repeating-linear-gradient(180deg, transparent 0 31px, rgba(236,241,241,.035) 31px 32px); }
+body.glass .todo-pad::before { background:rgba(229,72,77,.18); }
+body.glass .gauge-glow { display:none; }
+body.glass .client-cta { background:#181B1C; border:1px solid var(--line); box-shadow:none; color:var(--ink); }
+body.glass .login-shell { background:#131516; }
+
+/* controls: off-white primary with dark text, raised secondary, raised inputs */
+body.glass .btn-primary, body.glass .btn-dark { background:#ECF1F1; color:#0E1011; border-color:transparent; box-shadow:inset 0 1px 0 rgba(255,255,255,.12); }
+body.glass .btn-primary:hover, body.glass .btn-dark:hover { background:#FFFFFF; }
+body.glass .btn-ghost { background:#1E2122; color:var(--ink); border-color:var(--line2); }
+body.glass .btn-ghost:hover { background:#232728; border-color:rgba(236,241,241,.2); }
+body.glass :is(input[type=text], input[type=email], input[type=password], input[type=number], input[type=url], input[type=search], input[type=date], textarea, select) {
+  background:#1E2122; border-color:var(--line2); color:var(--ink); }
+body.glass :is(input, textarea, select):focus { border-color:rgba(44,202,205,.6); box-shadow:0 0 0 3px rgba(44,202,205,.16); }
+body.glass .analyze { background:#1E2122; }
+
+/* selection: a raised step with a hairline and the accent text, no teal fill */
+body.glass :is(.seg-item, .tabs a, .tile, .sf-btn, .cc-tabs a, .cc-ctabs a) { background:transparent; }
+body.glass :is(.seg-item.on, .tabs a.on, .tile.on, .sf-btn.on, .cc-tabs a.on, .cc-ctabs a.on, .acct-link.on) {
+  background:#232728; color:var(--ink); box-shadow:inset 0 0 0 1px var(--line2), inset 0 -2px 0 var(--teal-b); }
+body.glass :is(.seg, .cc-tabs, .cc-ctabs) { background:#181B1C; box-shadow:inset 0 0 0 1px var(--line); }
+body.glass .p-info { background:rgba(44,202,205,.10); color:var(--teal); }
+body.glass .p-mute { background:#1E2122; color:var(--ink2); }
+
+/* charts and bars: a single accent fill, quiet tracks */
+body.glass :is(.bar, .dist-bar, .stackbar) { background:#1E2122; }
+body.glass :is(.bar i, .mini-bar i) { background:var(--teal-b); }
+body.glass .c-tip { background:#1E2122; border:1px solid var(--line2); box-shadow:0 8px 24px rgba(0,0,0,.35); }
+
+/* client logos: one flat raised stage (cc-logos.js still repaints logos that wouldn't read) */
+body.glass :is(.tile-logo, .hero-logo, .setup-logo) { background:#1E2122 !important; box-shadow:inset 0 -1px 0 var(--line) !important; }
+body.glass :is(.tile-logo, .hero-logo)::after { display:none; }
+body.glass :is(.tile-logo, .hero-logo, .setup-logo) img { filter:none; }
+body.glass :is(.tile-logo, .hero-logo).lg-white img { filter:brightness(0) invert(1); }
+
+/* motion: hover changes colour and surface; nothing lifts or glows */
+body.glass :is(.card, .panel):hover { border-color:var(--line2); }
