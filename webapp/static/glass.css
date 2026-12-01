@@ -127,7 +127,7 @@ body.glass svg circle[fill="#fff"], body.glass svg circle[fill="#ffffff"] { fill
 body.glass .c-tip { background:rgba(6,16,17,.92); border:1px solid rgba(255,255,255,.1); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
 
 /* ---------- client logos: keep the logo stages exactly as designed (light, brand-tinted; white logos keep their deep stage) ---------- */
-body.glass :is(.tile-logo, .hero-logo, .setup-logo):not(.lg-dark) { --paper:#FFFFFF; }
+body.glass :is(.tile-logo, .hero-logo, .setup-logo):not(.lg-dark) { --paper:#FFFFFF; --gx-paper:#FFFFFF; }
 body.glass .tile-logo.dark { background:#16302F; }
 
 /* ---------- theme roles for colours that used to be hard-coded (light pages keep the original colour) ---------- */
