@@ -133,3 +133,7 @@ body.ks .space-count { background:none !important; color:var(--muted); font-fami
 /* the Delivery wrapper sets its own light tokens; in the dark look they follow the graphite ramp too */
 body.ks.glass .cc { --soft-line:rgba(236,241,241,.08); --panel:#1E2122; --shadow:none; --shadow-hover:none; --lift:none; }
 body.ks .cc { --r:12px; }
+
+/* the client sub-menu keeps its indent for the section dots (the shared menu padding would cover it) */
+body.ks .cc-side .side-sec { padding-left:24px; }
+body.ks .cc-side .side-sec.has-brand { padding-left:8px; }
