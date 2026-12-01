@@ -822,3 +822,6 @@ html.ks-first .ks-by span { animation:ks-by .6s ease-out 1.55s both; }
 .gc-extra form { margin:0; }
 .gc-add { margin:10px 0 0; } .gc-add .link-btn { font-weight:600; }
 .src-connect { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; font-size:12.5px; }
+
+/* change 91: a logo that barely shows on its stage is drawn as a white version (cc-logos.js adds lg-white) */
+.tile-logo.lg-white img, .hero-logo.lg-white img { filter:brightness(0) invert(1); }

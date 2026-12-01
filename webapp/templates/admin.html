@@ -91,8 +91,9 @@
               {% if u.pending %}
                 <label class="ctl ctl-select ctl-sm"><span class="sr-only">Role</span><select name="role">{% for k, lab in roles.items() %}<option value="{{ k }}" {{ 'selected' if k == 'sales' }}>{{ lab }}</option>{% endfor %}</select></label>
                 <button class="btn btn-primary btn-small" name="action" value="approve">Approve</button>
-                <button class="btn btn-ghost btn-small" name="action" value="reject">Reject</button>
-              {% elif u.active %}<button class="btn btn-ghost btn-small" name="action" value="deactivate">Deactivate</button>
+                <span class="act-gap" aria-hidden="true"></span>
+                <button class="btn btn-danger btn-small" name="action" value="reject" onclick="return confirm('Reject {{ u.name|e }}’s request? They won’t get access.')">Reject request</button>
+              {% elif u.active %}<button class="btn btn-danger btn-small" name="action" value="deactivate" onclick="return confirm('Deactivate {{ u.name|e }}? They can’t sign in until someone reactivates them.')">Deactivate</button>
               {% else %}<button class="btn btn-ghost btn-small" name="action" value="activate">Reactivate</button>{% endif %}
             </form>{% endif %}</td>
         </tr>
