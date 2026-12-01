@@ -1,10 +1,13 @@
 {# Command Center macros (change 64): status marks always pair an icon and a word with the colour. #}
 {% macro icon(kind) -%}
-{%- if kind == 'red' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 1.5h7l5 5v7l-5 5h-7l-5-5v-7z" fill="currentColor"/><path d="M7 7l6 6M13 7l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-{%- elif kind == 'amber' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l8.6 15.4H1.4z" fill="currentColor"/><path d="M10 7.5v4.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1.2" fill="#fff"/></svg>
-{%- elif kind == 'green' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="currentColor"/><path d="M6 10.3l2.6 2.6L14.2 7.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-{%- else -%}<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="currentColor"/><path d="M7.5 6.5v7M12.5 6.5v7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-{%- endif -%}
+{#- change 93 (unslop): the Keystone status mark. A keystone wedge whose fill says the state without colour:
+    solid = needs action (red), half = at risk (amber), outline = on track (green), dashed = paused. -#}
+<svg class="ksm ksm-{{ kind }}" viewBox="0 0 20 20" aria-hidden="true">
+{%- if kind == 'red' -%}<path d="M2.5 3.5h15l-3.4 13H5.9z" fill="currentColor"/>
+{%- elif kind == 'amber' -%}<path d="M2.5 3.5h15l-3.4 13H5.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.6 10.5h10.8l-1.6 6H6.2z" fill="currentColor"/>
+{%- elif kind == 'green' -%}<path d="M2.5 3.5h15l-3.4 13H5.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+{%- else -%}<path d="M2.5 3.5h15l-3.4 13H5.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2" stroke-linejoin="round"/>
+{%- endif -%}</svg>
 {%- endmacro %}
 
 {% macro health(h, label=True) -%}
