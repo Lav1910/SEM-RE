@@ -29,10 +29,11 @@
   function contrast(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
   // share of the logo's edge (where artwork meets the stage) that reads clearly, contrast 2.5:1 or more, against a
   // stage of luminance L. ink holds [r, g, b] of edge pixels; fx optionally recolours them first (a CSS filter).
-  function legible(ink, L, fx) {
+  function legible(ink, L, fx, min) {
+    min = min || 2.5;
     if (!ink.length) return 1;
     var ok = 0;
-    for (var i = 0; i < ink.length; i++) { var c = fx ? fx(ink[i]) : ink[i]; if (contrast(relLum(c[0], c[1], c[2]), L) >= 2.5) ok++; }
+    for (var i = 0; i < ink.length; i++) { var c = fx ? fx(ink[i]) : ink[i]; if (contrast(relLum(c[0], c[1], c[2]), L) >= min) ok++; }
     return ok / ink.length;
   }
   // what the "deepen" filter does to a colour: brightness(.55) contrast(1.3), as in cc.css .lg-deep
@@ -66,7 +67,8 @@
   // repaint a logo so it reads on the dark stage, keeping each colour's hue:
   //   'lift' raises only the parts too dark to see (navy text -> light navy, black -> light grey/white, brown -> tan);
   //   'flip' swaps light and dark (a dark badge with light lettering becomes a light badge with dark lettering).
-  function repaint(a, mode) {
+  function repaint(a, mode, wantGrey, wantColour) {
+    wantGrey = wantGrey || 0.62; wantColour = wantColour || 0.38;
     var cache = {};
     for (var i = 0; i < a.length; i += 4) {
       if (a[i + 3] < 8) continue;
@@ -75,7 +77,7 @@
         var t = hsl(a[i], a[i + 1], a[i + 2]);
         if (mode === 'flip') t[2] = 1 - t[2];
         c = hslToRgb(t[0], t[1], t[2]);
-        var want = t[1] < 0.22 ? 0.62 : 0.38;  // greys and black become light grey/white; colours a clearly bright version
+        var want = t[1] < 0.22 ? wantGrey : wantColour;  // greys and black become light grey/white; colours a clearly bright version
         if (relLum(c[0], c[1], c[2]) < want) {
           if (t[1] >= 0.22) t[1] = Math.min(1, t[1] * 1.1);
           for (var n = 0; relLum(c[0], c[1], c[2]) < want && n < 40; n++) { t[2] = Math.min(1, t[2] + 0.025); c = hslToRgb(t[0], t[1], t[2]); }
@@ -167,7 +169,7 @@
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
     var G = stageL !== null, plan = null;
     var boxed = info.fill > 0.55 && info.darkInside > 0.4 && info.lightInside > 0.02;  // the whole logo is a dark box/badge with light lettering: reads as it is
-    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, stageL) < 0.95) plan = 'lift';
+    if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, stageL, null, stageL === TEAL_L ? 4 : 2.5) < 0.95) plan = 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
     if (!isSvg) {
@@ -177,7 +179,7 @@
         if (info.knock || plan) {
           var id = octx.getImageData(0, 0, out.width, out.height);
           if (info.knock) knockWhite(id.data, info.bg);
-          if (plan) repaint(id.data, plan);
+          if (plan) { if (stageL === TEAL_L) repaint(id.data, plan, 0.8, 0.5); else repaint(id.data, plan); }
           octx.putImageData(id, 0, 0);
         }
         img.src = out.toDataURL('image/png');
