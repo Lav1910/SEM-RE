@@ -21,6 +21,18 @@
     }
     return [h, s, l];
   }
+  // relative luminance (WCAG) and contrast ratio
+  function relLum(r, g, b) {
+    function c(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+  }
+  function contrast(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  // share of the artwork that reads clearly (contrast 2.5:1 or more) against a stage of luminance L
+  function legible(ink, L) {
+    if (!ink.length) return 1;
+    var ok = 0; for (var i = 0; i < ink.length; i++) if (contrast(ink[i], L) >= 2.5) ok++;
+    return ok / ink.length;
+  }
   function dist(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); }
 
   function analyse(img) {
@@ -64,11 +76,21 @@
       }
     }
     if (x1 < 0) return null;
+    // change 91: how strongly the artwork stands out, sampled for the light stage and for a dark one
+    var ink = [];
+    for (var yy = y0; yy <= y1; yy += 2) {
+      for (var xx = x0; xx <= x1; xx += 2) {
+        var j = (yy * w + xx) * 4, al = px[j + 3];
+        if (al < 60) continue;
+        if (!clear && !badge && dist([px[j], px[j + 1], px[j + 2]], bg) <= 42) continue;
+        ink.push(relLum(px[j], px[j + 1], px[j + 2]));
+      }
+    }
     var top = null;
     Object.keys(buckets).forEach(function (k2) { if (!top || buckets[k2].w > top.w) top = buckets[k2]; });
     var brand = top && top.w > 3 ? [Math.round(top.r / top.w), Math.round(top.g / top.w), Math.round(top.b / top.w)] : null;
     if (badge && !brand) brand = bg.map(Math.round);
-    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand };
+    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear };
   }
 
   function stage(img) {
@@ -111,7 +133,16 @@
       }
     }
     var forced = holder.dataset.bg;  // Light / Dark chosen by a person on the Setup tab wins
-    if (forced === 'dark' || (forced !== 'light' && info.light)) holder.classList.add('lg-dark');
+    var dark = forced === 'dark' || (forced !== 'light' && info.light);
+    // change 91: a logo that barely shows on its stage (pale on light, dark on dark) is shown as a white version
+    // on a deep stage in its own brand colour. Badges (logos in their own box) and a person's choice are left alone.
+    if (!forced || forced === 'auto') {
+      var b = info.brand || [10, 104, 106], mix = lum(b[0], b[1], b[2]) < 0.3 ? 0.14 : 0.38;
+      var darkL = relLum(b[0] * mix + 18 * (1 - mix), b[1] * mix + 53 * (1 - mix), b[2] * mix + 54 * (1 - mix));
+      var stageL = dark ? darkL : 0.9;
+      if (info.clear && !info.badge && legible(info.ink, stageL) < 0.5) { dark = true; holder.classList.add('lg-white'); }
+    }
+    if (dark) holder.classList.add('lg-dark');
     if (info.badge) holder.classList.add('lg-badge');
     holder.classList.add('lg-ready');
   }

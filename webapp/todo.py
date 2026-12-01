@@ -15,7 +15,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from aeo import scope as scopes
 from . import auth, db, jobs
-from .app import PUBLIC_URL, app, login_required, normalize_url
+from .app import PUBLIC_URL, app, field_error, login_required, normalize_url
 from .bulk import parse_rows
 
 MAX_ROWS = 300
@@ -121,7 +121,11 @@ def todo_add():
              (g.user["id"], dom, u, r["name"] or None, r["notes"] or None, now + i * 0.001))
         added += 1
     if not rows:
-        flash("No websites found. Paste one website per line, or upload a CSV with a “website” column.", "bad")
+        field_error("todo", "No websites found. Paste one website per line, like justindoylehomes.com, or upload a CSV "
+                            "with a “website” column.", "" if (f and f.filename) else text)
+    elif not added and bad:
+        field_error("todo", f"{'That line isn’t' if bad == 1 else 'Those lines aren’t'} a website. Use addresses like "
+                            "justindoylehomes.com, one per line.", "" if (f and f.filename) else text)
     else:
         flash(f"Added {added} prospect{'s' if added != 1 else ''}"
               + (f" · {skipped} already on your list" if skipped else "") + (f" · {bad} not a website" if bad else "") + ".", "good" if added else "bad")

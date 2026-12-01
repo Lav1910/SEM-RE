@@ -54,7 +54,7 @@
             <small class="muted">Ask an admin to change it.</small></label>
         </form>
       </div>
-      <footer><button class="btn btn-primary" type="submit" form="profile-form" data-save disabled>Save changes</button></footer>
+      <footer><span class="btn-why" id="save-why" data-save-why>Change your name to save.</span><button class="btn btn-primary" type="submit" form="profile-form" data-save disabled aria-describedby="save-why">Save changes</button></footer>
     </section>
     <section class="acct-card">
       <header><span class="acct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></span>
@@ -103,7 +103,7 @@
 (function () {
   document.querySelectorAll('[data-autosubmit]').forEach(function (i) { i.addEventListener('change', function () { if (i.files[0]) i.form.submit(); }); });
   var f = document.getElementById('profile-form'), save = document.querySelector('[data-save]');
-  if (f && save) { var n = f.querySelector('#name'), start = n.value; n.addEventListener('input', function () { save.disabled = n.value.trim() === start || n.value.trim().length < 2; }); }
+  if (f && save) { var n = f.querySelector('#name'), start = n.value; n.addEventListener('input', function () { save.disabled = n.value.trim() === start || n.value.trim().length < 2; var why = document.querySelector('[data-save-why]'); if (why) { why.textContent = n.value.trim().length < 2 ? 'Use at least 2 characters.' : save.disabled ? 'Change your name to save.' : ''; } }); }
   // change 50: copy buttons and the per-app setup tabs on AI connections
   document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () {
     var src = document.getElementById(b.dataset.copy), txt = src ? (src.value || src.textContent) : '';

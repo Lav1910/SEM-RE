@@ -12,7 +12,10 @@
       {% if mine %}
       <form class="todo-add" method="post" action="{{ url_for('todo_add') }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ session.csrf }}">
-        <textarea id="paste" name="paste" rows="4" placeholder="justindoylehomes.com&#10;fischerhomes.com&#10;…or paste rows from a spreadsheet"></textarea>
+        {% set e = ferr('todo') %}
+        <label class="field-label" for="paste">Websites to add, one per line</label>
+        <textarea id="paste" name="paste" rows="4" placeholder="justindoylehomes.com&#10;fischerhomes.com&#10;…or paste rows from a spreadsheet"{% if e %} aria-invalid="true" aria-describedby="paste-err"{% endif %}>{{ e.value if e }}</textarea>
+        {% if e %}<p class="field-err" id="paste-err" role="alert">{{ e.msg }}</p>{% endif %}
         <div class="todo-add-foot">
           <label class="todo-file"><input id="csv" type="file" name="csv" accept=".csv,text/csv,.txt"><span data-file-label>Upload a CSV instead</span></label>
           <button class="btn btn-primary" type="submit">Add to my list</button>

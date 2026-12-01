@@ -8,8 +8,10 @@
     <p class="sub">Paste a business's website. We read what they sell and where, ask the AI platforms the questions their local customers ask, check the site, and build a report you can share.</p>
     <form class="new-audit" method="post" action="{{ url_for('create_audit') }}">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <div><span class="label">Business website</span>
-        {{ scope_field('', 'root', big=true, id='url', placeholder='justindoylehomes.com') }}</div>
+      {% set e = ferr('audit') %}
+      <div><label class="label" for="url">Business website</label>
+        {{ scope_field(e.value if e else '', 'root', big=true, id='url', placeholder='justindoylehomes.com', invalid=e is not none) }}
+        {% if e %}<p class="field-err" id="url-err" role="alert">{{ e.msg }}</p>{% endif %}</div>
       <button class="btn btn-primary" type="submit" style="height:52px">Run audit</button>
       <div class="opts locs" data-locs="{{ url_for('api_locations') }}">
         <span class="locs-label">Locations:</span>
@@ -75,7 +77,8 @@
     {# change 25: search, a summary of what's listed, and 25 per page #}
     <form class="hist-tools" method="get" action="{{ url_for('dashboard') }}" role="search">
       <input type="hidden" name="scope" value="{{ scope }}">
-      <label class="hist-search"><span class="sr-only">Search audits</span>
+      <label class="field-label hist-label" for="hist_q">Search audits</label>
+      <label class="hist-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <input id="hist_q" type="search" name="q" value="{{ hist.q }}" placeholder="Search by business, website{{ ' or person' if scope == 'team' }}" autocomplete="off"></label>
       <button class="btn btn-ghost btn-small" type="submit">Search</button>

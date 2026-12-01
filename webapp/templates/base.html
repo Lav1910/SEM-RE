@@ -20,6 +20,27 @@
   {"not": {"selector_matches": "[target=_blank], [download], [data-no-prefetch]"}}]},
   "eagerness": "moderate"}]}
 </script>{% endif %}
+{% if g.user %}<script>
+/* change 91: lists remember where you were. Leaving a list through a link saves its scroll position; coming back to it
+   (by any link, within 30 minutes) puts you where you left off. Back/forward and reload keep the browser's own behaviour. */
+(function () {
+  var LISTS = ['/', '/delivery', '/todo', '/bulk', '/links', '/inventory', '/admin'];
+  if (LISTS.indexOf(location.pathname) < 0) return;
+  var KEY = 'ks-scroll:' + location.pathname + location.search;
+  try {
+    var nav = (performance.getEntriesByType('navigation')[0] || {}).type, saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (saved && nav === 'navigate' && Date.now() - saved.t < 1800000 && saved.y > 0) {
+      var go = function () { window.scrollTo(0, saved.y); };
+      document.addEventListener('DOMContentLoaded', go); window.addEventListener('load', go);
+    }
+  } catch (e) {}
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href]');
+    if (!a) return;
+    try { sessionStorage.setItem(KEY, JSON.stringify({y: window.scrollY, t: Date.now()})); } catch (e) {}
+  }, true);
+})();
+</script>{% endif %}
 {% block head %}{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static', filename='glass.css') }}">
 </head>

@@ -144,3 +144,9 @@ body.glass .todo-pad { background-color:rgba(255,255,255,.035); border-color:var
 body.glass .todo-pad::before { background:rgba(255,127,115,.22); }
 body.glass .todo-pin { background:#040A0B; border-color:rgba(255,255,255,.16); box-shadow:inset 0 2px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
 body.glass .todo-add textarea { background:rgba(3,9,10,.72); border-color:var(--line2); color:var(--ink); }
+
+/* change 91: UX fixes in the dark look */
+body.glass .field-err { color:#FF9C92; }
+body.glass .btn-danger { color:#FF9C92; border-color:rgba(255,127,115,.45); background:transparent; }
+body.glass .btn-danger:hover { background:rgba(255,127,115,.12); }
+body.glass .todo-add .field-label { color:var(--ink2); }

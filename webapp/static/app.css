@@ -1190,3 +1190,36 @@ html.wm-first .wm-t { -webkit-mask-image:linear-gradient(90deg, #000 0%, #000 46
 .theme-swatch.glass { background:radial-gradient(80% 90% at 100% 0%, rgba(15,178,181,.35), transparent 60%), #050C0D; }
 .theme-swatch.glass i { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); } .theme-swatch.glass i:first-child { background:rgba(15,178,181,.25); }
 @media (max-width:560px) { .theme-pick { grid-template-columns:1fr; } }
+
+/* ===== change 91: UX audit fixes (labels, inline errors, selected states, destructive actions, disabled reasons, line length) ===== */
+.field-label { display:block; font-size:12.5px; font-weight:600; color:var(--ink2); margin:0 0 6px; }
+.field-err { display:flex; gap:8px; align-items:flex-start; margin:8px 0 0; font-size:13px; font-weight:500; color:var(--bad); }
+.field-err::before { content:"!"; flex:none; display:grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--bad); color:#fff; font:700 11px var(--font); margin-top:1px; }
+[aria-invalid="true"], .sq:has([aria-invalid="true"]) { border-color:var(--bad) !important; box-shadow:0 0 0 3px color-mix(in srgb, var(--bad) 18%, transparent); }
+.sq-pre { align-self:center; flex:none; padding:0 4px 0 2px; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em; white-space:nowrap; }
+.hist-tools .hist-label { flex-basis:100%; margin:0 0 -4px; }
+.cc-filters { align-items:flex-end; }
+.ccf-f { display:grid; gap:4px; } .ccf-l { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+
+/* selected options read without colour: bold text plus an underline mark */
+:is(.seg-item, .tabs a, .sf-btn, .cc-tabs a, .cc-ctabs a).on { font-weight:600; box-shadow:inset 0 -2px 0 currentColor; }
+.tile.on b { font-weight:600; }
+
+/* client status in the Delivery menu: a shape as well as a colour (red ◆, amber ▲, green ●) */
+.cc-side .side-dot { width:8px; height:8px; }
+.cc-side .side-dot.red { border-radius:1px; transform:rotate(45deg) scale(.9); }
+.cc-side .side-dot.amber { border-radius:0; clip-path:polygon(50% 0, 100% 100%, 0 100%); width:9px; height:8px; }
+.cc-side .side-dot.green { border-radius:50%; }
+
+/* destructive buttons: red, and set apart from routine ones */
+.btn-danger { background:transparent; color:var(--bad); border:1px solid color-mix(in srgb, var(--bad) 45%, transparent); }
+.btn-danger:hover { background:var(--bad-bg); }
+.row-actions .act-gap { display:inline-block; width:14px; height:1px; vertical-align:middle; border-left:1px solid var(--line); margin:0 4px 0 10px; }
+
+/* why a button is greyed out */
+.btn-why { font-size:12.5px; color:var(--muted); margin-right:auto; }
+.btn-why:empty { display:none; }
+.acct-card footer:has(.btn-why) { align-items:center; gap:12px; }
+
+/* readable line length for intros and help text on wide screens */
+.sub, .cc-guide .card > p, .todo-pad .sub, .bulk-intro .sub { max-width:72ch; }

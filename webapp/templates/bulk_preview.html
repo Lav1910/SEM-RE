@@ -10,7 +10,7 @@
                    full: {{ ("About " ~ (est_new.full.minutes|mins) ~ ((" · about $%.2f"|format(est_new.full.cost)) if can('see_costs') else ""))|tojson }}}};
   function upd() {
     var k = skip.checked ? 'new' : 'all', n = +btn.dataset[k];
-    btn.textContent = 'Start bulk analysis (' + n + ' site' + (n === 1 ? '' : 's') + ')'; btn.disabled = !n;
+    btn.textContent = 'Start bulk analysis (' + n + ' site' + (n === 1 ? '' : 's') + ')'; btn.disabled = !n; var why = document.querySelector('[data-start-why]'); if (why) why.hidden = !!n;
     ['quick'].forEach(function (d) { document.querySelector('[data-est="' + d + '"]').textContent = EST[k][d]; });
   }
   skip.addEventListener('change', upd);
@@ -38,7 +38,8 @@
       {% if counts.recent %}<label class="chk"><input id="skip_recent" type="checkbox" name="skip_recent" value="1" checked> Skip the {{ counts.recent }} builder{{ 's' if counts.recent != 1 }} audited in the last 30 days</label>{% endif %}
       <div class="bulk-start-foot"><a class="btn btn-ghost" href="{{ url_for('bulk_home') }}">Back</a>
         {% set n_new = usable|selectattr('flag', 'equalto', 'ok')|list|length %}{% set n0 = n_new if counts.recent else usable|length %}
-        <button class="btn btn-primary" type="submit" data-start data-all="{{ usable|length }}" data-new="{{ n_new }}" {{ 'disabled' if not n0 }}>Start bulk analysis ({{ n0 }} site{{ 's' if n0 != 1 }})</button></div>
+        <button class="btn btn-primary" type="submit" data-start data-all="{{ usable|length }}" data-new="{{ n_new }}" {{ 'disabled' if not n0 }} aria-describedby="start-why">Start bulk analysis ({{ n0 }} site{{ 's' if n0 != 1 }})</button></div>
+      <p class="btn-why" id="start-why" data-start-why {% if n0 %}hidden{% endif %}>Nothing to start: every row is either not a website or was audited in the last 30 days. Untick “Skip …” above, or go Back and add websites.</p>
       <p class="small muted" style="margin:0">Runs 3 at a time in the background. Your own single audits always go first. You can close this page; you'll get an email when it's done.</p>
     </form>
   </section>

@@ -74,6 +74,21 @@ def security_event(event, email=None, detail=None, user_id=None):
 
 
 # ---------------- helpers ----------------
+def field_error(form, msg, value=""):
+    """change 91: an error shown under the field it is about (not at the top of the page), keeping what was typed."""
+    session["ferr"] = {"form": form, "msg": msg, "value": (value or "")[:1500]}
+
+
+@app.context_processor
+def _field_errors():
+    def ferr(form):
+        if not hasattr(g, "_ferr"):
+            g._ferr = session.pop("ferr", None)
+        e = g._ferr
+        return e if e and e.get("form") == form else None
+    return {"ferr": ferr}
+
+
 @app.context_processor
 def latest_audit():
     if not getattr(g, "user", None):
@@ -678,7 +693,9 @@ def dashboard():
 def create_audit():
     url = normalize_url(request.form.get("url"))
     if not url:
-        flash("Enter a website address, like justindoylehomes.com.", "bad")
+        typed = (request.form.get("url") or "").strip()
+        field_error("audit", f"“{typed[:80]}” isn't a website address. Enter one like justindoylehomes.com." if typed
+                    else "Enter the business's website, like justindoylehomes.com.", typed)
         return redirect(url_for("dashboard"))
     today = db.q("SELECT COUNT(*) AS n FROM audits WHERE user_id=? AND created_at>? AND batch_id IS NULL",
                  (g.user["id"], time.time() - 86400), one=True)["n"]  # bulk audits have their own limits
