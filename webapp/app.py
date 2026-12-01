@@ -607,7 +607,7 @@ def account_profile():
     return redirect(url_for("account"))
 
 
-THEMES = {"glass": "Dark glass", "light": "Light"}  # change 90
+THEMES = {"glass": "Dark", "light": "Light"}  # change 90 ("glass" is the stored value; since change 94 it's graphite)
 
 
 @app.route("/account/theme", methods=["POST"])
