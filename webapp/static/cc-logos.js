@@ -67,7 +67,7 @@
   // repaint a logo so it reads on the dark stage, keeping each colour's hue:
   //   'lift' raises only the parts too dark to see (navy text -> light navy, black -> light grey/white, brown -> tan);
   //   'flip' swaps light and dark (a dark badge with light lettering becomes a light badge with dark lettering).
-  function repaint(a, mode, wantGrey, wantColour) {
+  function repaint(a, mode, wantGrey, wantColour, stageHue) {
     wantGrey = wantGrey || 0.62; wantColour = wantColour || 0.38;
     var cache = {};
     for (var i = 0; i < a.length; i += 4) {
@@ -77,7 +77,9 @@
         var t = hsl(a[i], a[i + 1], a[i + 2]);
         if (mode === 'flip') t[2] = 1 - t[2];
         c = hslToRgb(t[0], t[1], t[2]);
-        var want = t[1] < 0.22 ? wantGrey : wantColour;  // greys and black become light grey/white; colours a clearly bright version
+        var want = t[1] < 0.22 ? wantGrey : wantColour;
+        // a colour close to the stage's own hue (a teal logo on the teal stage) needs to go almost white to stand out
+        if (stageHue != null && t[1] >= 0.22 && Math.min(Math.abs(t[0] * 360 - stageHue), 360 - Math.abs(t[0] * 360 - stageHue)) < 30) want = Math.max(want, 0.72);  // greys and black become light grey/white; colours a clearly bright version
         if (relLum(c[0], c[1], c[2]) < want) {
           if (t[1] >= 0.22) t[1] = Math.min(1, t[1] * 1.1);
           for (var n = 0; relLum(c[0], c[1], c[2]) < want && n < 40; n++) { t[2] = Math.min(1, t[2] + 0.025); c = hslToRgb(t[0], t[1], t[2]); }
@@ -179,7 +181,7 @@
         if (info.knock || plan) {
           var id = octx.getImageData(0, 0, out.width, out.height);
           if (info.knock) knockWhite(id.data, info.bg);
-          if (plan) { if (stageL === TEAL_L) repaint(id.data, plan, 0.8, 0.5); else repaint(id.data, plan); }
+          if (plan) { if (stageL === TEAL_L) repaint(id.data, plan, 0.8, 0.5, 181); else repaint(id.data, plan); }
           octx.putImageData(id, 0, 0);
         }
         img.src = out.toDataURL('image/png');
