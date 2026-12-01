@@ -171,6 +171,15 @@
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
     var G = stageL !== null, plan = null;
     var boxed = info.fill > 0.55 && info.darkInside > 0.4 && info.lightInside > 0.02;  // the whole logo is a dark box/badge with light lettering: reads as it is
+    // change 98: on a dark or teal stage, a logo that is a plain dark rectangle (not a shaped badge) loses the rectangle,
+    // so the artwork sits on the stage like every other logo
+    var boxColour = null;
+    if (stageL !== null && boxed && info.fill > 0.9 && info.ink.length) {
+      var acc = [0, 0, 0];
+      info.ink.forEach(function (c) { acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; });
+      boxColour = acc.map(function (v) { return v / info.ink.length; });
+      if (lum(boxColour[0], boxColour[1], boxColour[2]) > 0.25) boxColour = null;  // only dark boxes
+    }
     if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, stageL, null, stageL === TEAL_L ? 4 : 2.5) < 0.95) plan = 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
@@ -178,9 +187,10 @@
       try {
         var octx = out.getContext('2d', { willReadFrequently: true });
         octx.drawImage(img, sx, sy, sw, sh, 0, 0, out.width, out.height);
-        if (info.knock || plan) {
+        if (info.knock || plan || boxColour) {
           var id = octx.getImageData(0, 0, out.width, out.height);
           if (info.knock) knockWhite(id.data, info.bg);
+          if (boxColour) knockWhite(id.data, boxColour);
           if (plan) { if (stageL === TEAL_L) repaint(id.data, plan, 0.8, 0.5, 181); else repaint(id.data, plan); }
           octx.putImageData(id, 0, 0);
         }
