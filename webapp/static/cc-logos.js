@@ -27,12 +27,16 @@
     return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
   }
   function contrast(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
-  // share of the artwork that reads clearly (contrast 2.5:1 or more) against a stage of luminance L
-  function legible(ink, L) {
+  // share of the logo's edge (where artwork meets the stage) that reads clearly, contrast 2.5:1 or more, against a
+  // stage of luminance L. ink holds [r, g, b] of edge pixels; fx optionally recolours them first (a CSS filter).
+  function legible(ink, L, fx) {
     if (!ink.length) return 1;
-    var ok = 0; for (var i = 0; i < ink.length; i++) if (contrast(ink[i], L) >= 2.5) ok++;
+    var ok = 0;
+    for (var i = 0; i < ink.length; i++) { var c = fx ? fx(ink[i]) : ink[i]; if (contrast(relLum(c[0], c[1], c[2]), L) >= 2.5) ok++; }
     return ok / ink.length;
   }
+  // what the "deepen" filter does to a colour: brightness(.55) contrast(1.3), as in cc.css .lg-deep
+  function deepen(c) { return c.map(function (v) { v = v * 0.55; v = (v - 127.5) * 1.3 + 127.5; return Math.max(0, Math.min(255, v)); }); }
   function dist(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); }
 
   function analyse(img) {
@@ -77,13 +81,16 @@
     }
     if (x1 < 0) return null;
     // change 91: how strongly the artwork stands out, sampled for the light stage and for a dark one
+    // only edge pixels count (artwork next to transparency): text inside a badge or a filled shape sits on the logo's
+    // own colours, not on our stage, so it doesn't affect whether the logo stands out
     var ink = [];
-    for (var yy = y0; yy <= y1; yy += 2) {
-      for (var xx = x0; xx <= x1; xx += 2) {
-        var j = (yy * w + xx) * 4, al = px[j + 3];
-        if (al < 60) continue;
-        if (!clear && !badge && dist([px[j], px[j + 1], px[j + 2]], bg) <= 42) continue;
-        ink.push(relLum(px[j], px[j + 1], px[j + 2]));
+    if (clear) {
+      for (var yy = y0; yy <= y1; yy++) {
+        for (var xx = x0; xx <= x1; xx++) {
+          var j = (yy * w + xx) * 4;
+          if (px[j + 3] < 160) continue;
+          if (alphaAt(xx - 2, yy) < 24 || alphaAt(xx + 2, yy) < 24 || alphaAt(xx, yy - 2) < 24 || alphaAt(xx, yy + 2) < 24) ink.push([px[j], px[j + 1], px[j + 2]]);
+        }
       }
     }
     var top = null;
@@ -134,13 +141,21 @@
     }
     var forced = holder.dataset.bg;  // Light / Dark chosen by a person on the Setup tab wins
     var dark = forced === 'dark' || (forced !== 'light' && info.light);
-    // change 91: a logo that barely shows on its stage (pale on light, dark on dark) is shown as a white version
-    // on a deep stage in its own brand colour. Badges (logos in their own box) and a person's choice are left alone.
-    if (!forced || forced === 'auto') {
+    // change 91: make faint logos visible, keeping as much of the original artwork as possible. A person's Light/Dark
+    // choice and badges (logos in their own box) are left alone.
+    //  1. a logo that reads well where it is stays as it is;
+    //  2. on a light stage, a pale logo (light grey, pale teal) is deepened: same shapes and colours, darker;
+    //  3. on a dark stage, a dark logo moves to the light stage if it reads well there;
+    //  4. otherwise it's shown as a white version on the deep brand-coloured stage.
+    if ((!forced || forced === 'auto') && info.clear && !info.badge && info.ink.length) {
       var b = info.brand || [10, 104, 106], mix = lum(b[0], b[1], b[2]) < 0.3 ? 0.14 : 0.38;
-      var darkL = relLum(b[0] * mix + 18 * (1 - mix), b[1] * mix + 53 * (1 - mix), b[2] * mix + 54 * (1 - mix));
-      var stageL = dark ? darkL : 0.9;
-      if (info.clear && !info.badge && legible(info.ink, stageL) < 0.8) { dark = true; holder.classList.add('lg-white'); }
+      var darkL = relLum(b[0] * mix + 18 * (1 - mix), b[1] * mix + 53 * (1 - mix), b[2] * mix + 54 * (1 - mix)), lightL = 0.9, GOOD = 0.8;
+      if (legible(info.ink, dark ? darkL : lightL) < GOOD) {
+        if (!dark && legible(info.ink, lightL, deepen) >= GOOD) holder.classList.add('lg-deep');
+        else if (dark && legible(info.ink, lightL) >= GOOD) dark = false;
+        else if (!dark && legible(info.ink, darkL) >= GOOD) dark = true;
+        else { dark = true; holder.classList.add('lg-white'); }
+      }
     }
     if (dark) holder.classList.add('lg-dark');
     if (info.badge) holder.classList.add('lg-badge');
