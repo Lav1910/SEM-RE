@@ -825,3 +825,4 @@ html.ks-first .ks-by span { animation:ks-by .6s ease-out 1.55s both; }
 
 /* change 91: a logo that barely shows on its stage is drawn as a white version (cc-logos.js adds lg-white) */
 .tile-logo.lg-white img, .hero-logo.lg-white img { filter:brightness(0) invert(1); }
+.tile-logo.lg-deep img, .hero-logo.lg-deep img { filter:brightness(.55) contrast(1.3); }
