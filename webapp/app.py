@@ -592,6 +592,21 @@ def account_profile():
     return redirect(url_for("account"))
 
 
+THEMES = {"glass": "Dark glass", "light": "Light"}  # change 90
+
+
+@app.route("/account/theme", methods=["POST"])
+@login_required
+def account_theme():
+    """Change 90: each person picks the app's look for themselves (dark glass is in beta, light stays the default)."""
+    theme = request.form.get("theme")
+    if theme not in THEMES:
+        abort(400)
+    db.x("UPDATE users SET theme=? WHERE id=?", ("glass" if theme == "glass" else None, g.user["id"]))
+    flash(f"{THEMES[theme]} look turned on.", "good")
+    return redirect(url_for("account"))
+
+
 @app.route("/avatar/<int:uid>")
 @login_required
 def avatar(uid):

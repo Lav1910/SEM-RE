@@ -114,3 +114,4 @@ body.glass .sf-btn.on b { color:#7FF0F2; }
 /* ---------- logos that are drawn in black or dark teal ---------- */
 body.glass img[src*="chatgpt"], body.glass img[src*="openai"] { filter:invert(1) brightness(1.1); }
 body.glass .rail-logo img { filter:brightness(2.1) saturate(1.3) drop-shadow(0 0 8px rgba(63,214,216,.35)); }
+body.glass :is(input, select, textarea):disabled { opacity:.55; cursor:not-allowed; }
