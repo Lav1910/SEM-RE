@@ -67,7 +67,7 @@
         var t = hsl(a[i], a[i + 1], a[i + 2]);
         if (mode === 'flip') t[2] = 1 - t[2];
         c = hslToRgb(t[0], t[1], t[2]);
-        var want = t[1] < 0.22 ? 0.62 : 0.28;  // greys and black become light grey/white; colours a clearly bright version
+        var want = t[1] < 0.22 ? 0.62 : 0.38;  // greys and black become light grey/white; colours a clearly bright version
         if (relLum(c[0], c[1], c[2]) < want) {
           if (t[1] >= 0.22) t[1] = Math.min(1, t[1] * 1.1);
           for (var n = 0; relLum(c[0], c[1], c[2]) < want && n < 40; n++) { t[2] = Math.min(1, t[2] + 0.025); c = hslToRgb(t[0], t[1], t[2]); }
@@ -140,7 +140,7 @@
     Object.keys(buckets).forEach(function (k2) { if (!top || buckets[k2].w > top.w) top = buckets[k2]; });
     var brand = top && top.w > 3 ? [Math.round(top.r / top.w), Math.round(top.g / top.w), Math.round(top.b / top.w)] : null;
     if (badge && !brand) brand = bg.map(Math.round);
-    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear, knock: knock, bg: bg, lightInside: solid ? lightInside / solid : 0, darkInside: solid ? darkInside / solid : 0 };
+    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear, knock: knock, bg: bg, lightInside: solid ? lightInside / solid : 0, darkInside: solid ? darkInside / solid : 0, fill: solid / Math.max(1, (x1 - x0 + 1) * (y1 - y0 + 1)) };
   }
 
   function stage(img) {
@@ -156,7 +156,7 @@
     var sx = info.box[0] / info.k, sy = info.box[1] / info.k, sw = (info.box[2] - info.box[0] + 1) / info.k, sh = (info.box[3] - info.box[1] + 1) / info.k;
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
     var G = glassMode(), plan = null;
-    var boxed = info.darkInside > 0.4 && info.lightInside > 0.02;  // its own dark box with light lettering: reads as it is
+    var boxed = info.fill > 0.55 && info.darkInside > 0.4 && info.lightInside > 0.02;  // the whole logo is a dark box/badge with light lettering: reads as it is
     if (G && info.clear && !info.badge && !boxed && info.ink.length && legible(info.ink, GLASS_L) < 0.85) plan = 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
