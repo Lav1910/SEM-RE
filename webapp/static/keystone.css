@@ -125,3 +125,7 @@ body.ks :is(.ctile, .cc-chan, .cc-stats .cc-stat) { transition:background-color 
 body.ks :is(.ctile, .cc-chan):hover { transform:none !important; box-shadow:none !important; border-color:var(--line2) !important; }
 body.ks.glass :is(.ctile, .cc-chan):hover { background:#1B1E1F !important; }
 body.ks :is(.ctile, .cc-chan):focus-visible { outline:2px solid var(--teal-b); outline-offset:2px; box-shadow:none !important; }
+
+/* sentence case for the shared eyebrow label and quiet folder counts in the Delivery menu */
+body.ks :is(.eyebrow-sm, .eyebrow) { text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; color:var(--muted); }
+body.ks .space-count { background:none !important; color:var(--muted); font-family:var(--ks-mono); font-size:12px; padding:0; }
