@@ -115,3 +115,17 @@ body.glass .sf-btn.on b { color:#7FF0F2; }
 body.glass img[src*="chatgpt"], body.glass img[src*="openai"] { filter:invert(1) brightness(1.1); }
 body.glass .rail-logo img { filter:brightness(2.1) saturate(1.3) drop-shadow(0 0 8px rgba(63,214,216,.35)); }
 body.glass :is(input, select, textarea):disabled { opacity:.55; cursor:not-allowed; }
+
+/* ---------- charts: grids, axes, guide lines, gauge tracks ---------- */
+body.glass :is(.trend .grid, .trend-plot .grid, .c-grid, .cc-chart .grid) { stroke:rgba(255,255,255,.07); }
+body.glass .cc-chart .base { stroke:rgba(255,255,255,.18); }
+body.glass :is(.trend .axis, .c-axis, .gtick) { fill:#7D9394; }
+body.glass .c-guide { stroke:rgba(127,240,242,.45); }
+body.glass .gseg { stroke:rgba(255,255,255,.07); } body.glass .gseg-1 { stroke:rgba(242,179,92,.22); }
+body.glass .gseg-2 { stroke:rgba(44,202,205,.22); } body.glass .gseg-3 { stroke:rgba(61,214,154,.22); }
+body.glass svg circle[fill="#fff"], body.glass svg circle[fill="#ffffff"] { fill:#071213; }
+body.glass .c-tip { background:rgba(6,16,17,.92); border:1px solid rgba(255,255,255,.1); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
+
+/* ---------- client logos: keep the logo stages exactly as designed (light, brand-tinted; white logos keep their deep stage) ---------- */
+body.glass :is(.tile-logo, .hero-logo, .setup-logo):not(.lg-dark) { --paper:#FFFFFF; }
+body.glass .tile-logo.dark { background:#16302F; }
