@@ -96,7 +96,8 @@
     var whiteBg = !clear && lum(bg[0], bg[1], bg[2]) > 0.93;
     var badge = !clear && !whiteBg && pts.every(function (p) { return dist(p, bg) < 60; });
     var knock = false;
-    if (whiteBg && glassMode()) { knockWhite(px, bg); clear = true; whiteBg = false; knock = true; }
+    // dark glass: a logo printed on a white or a dark rectangle loses the rectangle, so it sits on the glass stage
+    if (glassMode() && !clear && (whiteBg || (badge && lum(bg[0], bg[1], bg[2]) < 0.25))) { knockWhite(px, bg); clear = true; whiteBg = false; badge = false; knock = true; }
 
     var x0 = w, y0 = h, x1 = -1, y1 = -1, exposed = 0, n = 0, buckets = {};
     function alphaAt(xx, yy) { return (xx < 0 || yy < 0 || xx >= w || yy >= h) ? 0 : px[(yy * w + xx) * 4 + 3]; }
