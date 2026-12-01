@@ -22,7 +22,7 @@ h1 { font-size:26px; font-weight:600; letter-spacing:-.015em; margin:0 0 4px; te
 h2 { font-size:17px; font-weight:600; margin:0 0 12px; }
 .sub { color:var(--muted); margin:0 0 20px; }
 .card { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:24px; }
-.stack { display:grid; gap:18px; }
+.stack { display:grid; gap:18px; grid-template-columns:minmax(0, 1fr); }  /* change 94: a wide table scrolls in its own box instead of widening the page */
 .label { display:block; font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
 input[type=text], input[type=email], input[type=password], input[type=number], input[type=url] {
   width:100%; font:inherit; color:var(--ink); background:var(--gx-paper, #fff); border:1px solid var(--gx-line2, #CFDCDD); border-radius:10px; padding:11px 13px; }
