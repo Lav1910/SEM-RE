@@ -8,12 +8,12 @@
 body.app:not(.glass) {
   --ground:#F4F6F6; --line:rgba(22,48,47,.09); --soft-line:rgba(22,48,47,.08);
   --shadow:0 1px 2px rgba(0,0,0,.05); --shadow-hover:0 1px 2px rgba(0,0,0,.05); --lift:0 1px 2px rgba(0,0,0,.05);
-  --emerald-bg:#121617;
   background:var(--ground);
 }
 
 /* shell */
-body.app:not(.glass) :is(.rail, .side) { background:#121617 !important; background-attachment:scroll; border-right:1px solid rgba(255,255,255,.06); box-shadow:none !important; }
+/* change 96: the left menu keeps HBM's signature green-teal */
+body.app:not(.glass) :is(.rail, .side) { background:radial-gradient(120% 60% at 100% 0%, rgba(63,214,216,.10) 0%, transparent 55%), linear-gradient(180deg, #15423F 0%, #103433 45%, #0C2A2B 100%) !important; background-attachment:fixed !important; border-right:1px solid rgba(255,255,255,.06); box-shadow:none !important; }
 body.app:not(.glass) .rail-item { color:rgba(236,241,241,.62); }
 body.app:not(.glass) .rail-item:hover { background:rgba(255,255,255,.06); color:#ECF1F1; }
 body.app:not(.glass) .rail-item.on { background:rgba(255,255,255,.08); color:#ECF1F1; box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.08); }
@@ -33,3 +33,6 @@ body.app:not(.glass) .gauge-glow { display:none; }
 body.app:not(.glass) :is(.bar i, .mini-bar i) { background:var(--teal-b); }
 body.app:not(.glass) .btn-primary { box-shadow:none; }
 body.app:not(.glass) :is(.ctile, .cc-chan, .card, .panel):hover { box-shadow:0 1px 2px rgba(0,0,0,.05); transform:none; }
+
+/* change 96: phones show the menu as a bar along the bottom; same green-teal, in both looks */
+@media (max-width: 860px) { body.app :is(.rail) { background:linear-gradient(90deg, #15423F, #0C2A2B) !important; background-attachment:scroll !important; } }
