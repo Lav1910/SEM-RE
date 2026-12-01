@@ -137,3 +137,9 @@ body.ks .cc { --r:12px; }
 /* the client sub-menu keeps its indent for the section dots (the shared menu padding would cover it) */
 body.ks .cc-side .side-sec { padding-left:24px; }
 body.ks .cc-side .side-sec.has-brand { padding-left:8px; }
+
+/* change 97: light look, All clients: every logo on the same HBM teal stage (cc-logos.js recolours logos that wouldn't read) */
+body.ks:not(.glass) .cc-tiles .tile-logo { background:linear-gradient(180deg, #0B6E70 0%, #0A5C5E 100%) !important; box-shadow:inset 0 -1px 0 rgba(0,0,0,.12) !important; }
+body.ks:not(.glass) .cc-tiles .tile-logo::after { display:none; }
+body.ks:not(.glass) .cc-tiles .tile-logo.lg-white img { filter:brightness(0) invert(1); }
+body.ks:not(.glass) .cc-tiles .tile-logo.lg-deep img { filter:none; }
