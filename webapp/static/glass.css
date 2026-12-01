@@ -129,3 +129,18 @@ body.glass .c-tip { background:rgba(6,16,17,.92); border:1px solid rgba(255,255,
 /* ---------- client logos: keep the logo stages exactly as designed (light, brand-tinted; white logos keep their deep stage) ---------- */
 body.glass :is(.tile-logo, .hero-logo, .setup-logo):not(.lg-dark) { --paper:#FFFFFF; }
 body.glass .tile-logo.dark { background:#16302F; }
+
+/* ---------- theme roles for colours that used to be hard-coded (light pages keep the original colour) ---------- */
+body.glass {
+  --gx-paper:var(--paper); --gx-soft:var(--soft); --gx-wash:var(--wash); --gx-line2:var(--line2); --gx-edge:var(--paper-edge);
+  --gx-warn:var(--warn-bg); --gx-bad:var(--bad-bg); --gx-good:var(--good-bg); --gx-info:var(--info-bg);
+  --gx-ink:var(--ink); --gx-badt:var(--bad); --gx-warnt:var(--warn); --gx-goodt:var(--good); --gx-violet:var(--violet);
+}
+
+/* ---------- To-do notepad: a dark glass sheet with faint ruled lines ---------- */
+body.glass .todo-pad { background-color:rgba(255,255,255,.035); border-color:var(--paper-edge); box-shadow:var(--glass-shadow);
+  background-image:repeating-linear-gradient(180deg, transparent 0 31px, rgba(255,255,255,.035) 31px 32px);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
+body.glass .todo-pad::before { background:rgba(255,127,115,.22); }
+body.glass .todo-pin { background:#040A0B; border-color:rgba(255,255,255,.16); box-shadow:inset 0 2px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
+body.glass .todo-add textarea { background:rgba(3,9,10,.72); border-color:var(--line2); color:var(--ink); }
