@@ -1,0 +1,35 @@
+/* Change 95: the light look of the internal app, unslopped (colour and depth).
+   Method: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   Internal pages only (body.app without .glass); client-facing pages never carry body.app.
+   - Shell: solid graphite instead of the emerald gradient and glow; active rows are a surface step with a hairline.
+   - Content: a neutral page, white cards with hairlines and small neutral shadows, no colour washes or glows.
+   - HBM teal stays the one accent: primary action, selection, progress and key figures. */
+
+body.app:not(.glass) {
+  --ground:#F4F6F6; --line:rgba(22,48,47,.09); --soft-line:rgba(22,48,47,.08);
+  --shadow:0 1px 2px rgba(0,0,0,.05); --shadow-hover:0 1px 2px rgba(0,0,0,.05); --lift:0 1px 2px rgba(0,0,0,.05);
+  --emerald-bg:#121617;
+  background:var(--ground);
+}
+
+/* shell */
+body.app:not(.glass) :is(.rail, .side) { background:#121617 !important; background-attachment:scroll; border-right:1px solid rgba(255,255,255,.06); box-shadow:none !important; }
+body.app:not(.glass) .rail-item { color:rgba(236,241,241,.62); }
+body.app:not(.glass) .rail-item:hover { background:rgba(255,255,255,.06); color:#ECF1F1; }
+body.app:not(.glass) .rail-item.on { background:rgba(255,255,255,.08); color:#ECF1F1; box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.08); }
+body.app:not(.glass) .side-group { color:rgba(236,241,241,.5); }
+body.app:not(.glass) .side-link { color:rgba(236,241,241,.78); }
+body.app:not(.glass) .side-link:hover { background:rgba(255,255,255,.06); color:#ECF1F1; }
+body.app:not(.glass) .side-link.on { background:rgba(255,255,255,.09); color:#ECF1F1; box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+body.app:not(.glass) .cc-side .side-space .side-client .folder { color:rgba(236,241,241,.45); }
+body.app:not(.glass) .cc-side .side-space .side-client.on .folder { color:#ECF1F1; }
+body.app:not(.glass) .cc-side .side-sec.on::before { background:#ECF1F1; }
+
+/* content surfaces: white cards with hairlines, small neutral shadows */
+body.app:not(.glass) :is(.card, .panel, .tile-tabs, .acct-card, .todo-stats, .cc-hero, .cc-sum, .cc-stats, .cc-chan, .ctile, .src-tile, .post-card, .al-row, .cc-board, .cc-tile, .cc-headcard) {
+  border:1px solid var(--line); box-shadow:0 1px 2px rgba(0,0,0,.04); }
+body.app:not(.glass) :is(.acct-band, .client-cta) { background:#121617; box-shadow:none; }
+body.app:not(.glass) .gauge-glow { display:none; }
+body.app:not(.glass) :is(.bar i, .mini-bar i) { background:var(--teal-b); }
+body.app:not(.glass) .btn-primary { box-shadow:none; }
+body.app:not(.glass) :is(.ctile, .cc-chan, .card, .panel):hover { box-shadow:0 1px 2px rgba(0,0,0,.05); transform:none; }
