@@ -34,5 +34,5 @@ body.app:not(.glass) :is(.bar i, .mini-bar i) { background:var(--teal-b); }
 body.app:not(.glass) .btn-primary { box-shadow:none; }
 body.app:not(.glass) :is(.ctile, .cc-chan, .card, .panel):hover { box-shadow:0 1px 2px rgba(0,0,0,.05); transform:none; }
 
-/* change 96: phones show the menu as a bar along the bottom; same green-teal, in both looks */
-@media (max-width: 860px) { body.app :is(.rail) { background:linear-gradient(90deg, #15423F, #0C2A2B) !important; background-attachment:scroll !important; } }
+/* change 96: phones show the menu as a bar along the bottom; same green-teal (light look only) */
+@media (max-width: 860px) { body.app:not(.glass) :is(.rail) { background:linear-gradient(90deg, #15423F, #0C2A2B) !important; background-attachment:scroll !important; } }

@@ -15,22 +15,22 @@ body.glass {
   --good-bg:rgba(76,195,138,.10); --warn-bg:rgba(226,163,59,.10); --bad-bg:rgba(229,72,77,.10); --info-bg:rgba(141,180,230,.10);
   --gx-good:rgba(76,195,138,.10); --gx-warn:rgba(226,163,59,.10); --gx-bad:rgba(229,72,77,.10); --gx-info:rgba(141,180,230,.10);
   --glass-blur:none; --glass-shadow:none; --shadow:none; --shadow-hover:none; --lift:none; --glow:transparent;
+  --emerald-bg:#0E1011;
   background:#131516;
 }
 body.glass * { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 body.glass ::selection { background:rgba(44,202,205,.28); color:#fff; }
 
 /* shell: the deepest step; the active row is a surface step with a hairline highlight, never a glow */
-/* change 96: the left menu keeps HBM's signature green-teal in both looks */
-body.glass :is(.rail, .side) { background:radial-gradient(120% 60% at 100% 0%, rgba(63,214,216,.10) 0%, transparent 55%), linear-gradient(180deg, #15423F 0%, #103433 45%, #0C2A2B 100%) !important; background-attachment:fixed !important; border-right:1px solid rgba(255,255,255,.06); box-shadow:none; }
-body.glass .rail-item { color:rgba(236,241,241,.62); }
-body.glass .rail-item:hover { background:rgba(255,255,255,.06); color:var(--ink); }
-body.glass .rail-item.on { background:rgba(255,255,255,.09); color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.08); }
+body.glass :is(.rail, .side) { background:#0E1011 !important; border-right:1px solid var(--line); box-shadow:none; }
+body.glass .rail-item { color:#838C8D; }
+body.glass .rail-item:hover { background:#181B1C; color:var(--ink); }
+body.glass .rail-item.on { background:#1E2122; color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px var(--line); }
 body.glass .rail-item.on svg { filter:none; }
 body.glass .rail-logo img { filter:brightness(2.1) saturate(1.2); }
 body.glass .side-link { color:var(--ink2); }
-body.glass .side-link:hover { background:rgba(255,255,255,.06); color:var(--ink); }
-body.glass .side-link.on { background:rgba(255,255,255,.09); color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+body.glass .side-link:hover { background:#181B1C; color:var(--ink); }
+body.glass .side-link.on { background:#1E2122; color:var(--ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
 
 /* surfaces: one card step with a hairline */
 body.glass :is(.card, .panel, .tile-tabs, .login-card, .acct-card, .todo-pad, .todo-stats, .hist-kpi, .kpi-card, .src-tile, .post-card, .al-row, .cc-board, .cc-tile, .src-line, .modal, .dialog, .pop, .menu) {
