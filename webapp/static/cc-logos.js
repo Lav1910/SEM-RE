@@ -39,6 +39,41 @@
   function deepen(c) { return c.map(function (v) { v = v * 0.55; v = (v - 127.5) * 1.3 + 127.5; return Math.max(0, Math.min(255, v)); }); }
   function dist(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); }
 
+  /* ---- change 92: dark glass look. Every logo sits on the same black-teal glass stage, so the logo itself adapts ---- */
+  function glassMode() { return document.body.classList.contains('glass'); }
+  var GLASS_L = 0.011;  // luminance of the black-teal stage
+  function hslToRgb(h, s, l) {
+    if (!s) { var v = Math.round(l * 255); return [v, v, v]; }
+    function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    return [Math.round(f(p, q, h + 1 / 3) * 255), Math.round(f(p, q, h) * 255), Math.round(f(p, q, h - 1 / 3) * 255)];
+  }
+  // a logo printed on a white rectangle: the white becomes transparent (soft edge), so the logo sits on the glass
+  function knockWhite(a, bg) {
+    for (var i = 0; i < a.length; i += 4) {
+      var d = Math.abs(a[i] - bg[0]) + Math.abs(a[i + 1] - bg[1]) + Math.abs(a[i + 2] - bg[2]);
+      if (d < 36) a[i + 3] = 0; else if (d < 96) a[i + 3] = Math.round(a[i + 3] * (d - 36) / 60);
+    }
+  }
+  // repaint a logo so it reads on the dark stage, keeping each colour's hue:
+  //   'lift' raises only the parts too dark to see (navy text -> light navy, black -> light grey/white, brown -> tan);
+  //   'flip' swaps light and dark (a dark badge with light lettering becomes a light badge with dark lettering).
+  function repaint(a, mode) {
+    var cache = {};
+    for (var i = 0; i < a.length; i += 4) {
+      if (a[i + 3] < 8) continue;
+      var key = ((a[i] >> 2) << 12) | ((a[i + 1] >> 2) << 6) | (a[i + 2] >> 2), c = cache[key];
+      if (!c) {
+        var t = hsl(a[i], a[i + 1], a[i + 2]);
+        if (mode === 'flip') t[2] = 1 - t[2];
+        c = hslToRgb(t[0], t[1], t[2]);
+        for (var n = 0; relLum(c[0], c[1], c[2]) < 0.15 && n < 30; n++) { t[2] = Math.min(1, t[2] + 0.035); c = hslToRgb(t[0], t[1], t[2]); }
+        cache[key] = c;
+      }
+      a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2];
+    }
+  }
+
   function analyse(img) {
     var nw = img.naturalWidth || 300, nh = img.naturalHeight || 150;
     var k = Math.min(1, 480 / Math.max(nw, nh));
@@ -56,6 +91,8 @@
     if (!clear) { pts.forEach(function (p) { bg[0] += p[0] / 8; bg[1] += p[1] / 8; bg[2] += p[2] / 8; }); }
     var whiteBg = !clear && lum(bg[0], bg[1], bg[2]) > 0.93;
     var badge = !clear && !whiteBg && pts.every(function (p) { return dist(p, bg) < 60; });
+    var knock = false;
+    if (whiteBg && glassMode()) { knockWhite(px, bg); clear = true; whiteBg = false; knock = true; }
 
     var x0 = w, y0 = h, x1 = -1, y1 = -1, exposed = 0, n = 0, buckets = {};
     function alphaAt(xx, yy) { return (xx < 0 || yy < 0 || xx >= w || yy >= h) ? 0 : px[(yy * w + xx) * 4 + 3]; }
@@ -83,13 +120,15 @@
     // change 91: how strongly the artwork stands out, sampled for the light stage and for a dark one
     // only edge pixels count (artwork next to transparency): text inside a badge or a filled shape sits on the logo's
     // own colours, not on our stage, so it doesn't affect whether the logo stands out
-    var ink = [];
+    var ink = [], solid = 0, lightInside = 0;
     if (clear) {
       for (var yy = y0; yy <= y1; yy++) {
         for (var xx = x0; xx <= x1; xx++) {
           var j = (yy * w + xx) * 4;
           if (px[j + 3] < 160) continue;
+          solid++;
           if (alphaAt(xx - 2, yy) < 24 || alphaAt(xx + 2, yy) < 24 || alphaAt(xx, yy - 2) < 24 || alphaAt(xx, yy + 2) < 24) ink.push([px[j], px[j + 1], px[j + 2]]);
+          else if (relLum(px[j], px[j + 1], px[j + 2]) > 0.55) lightInside++;  // light detail enclosed by the artwork
         }
       }
     }
@@ -97,7 +136,7 @@
     Object.keys(buckets).forEach(function (k2) { if (!top || buckets[k2].w > top.w) top = buckets[k2]; });
     var brand = top && top.w > 3 ? [Math.round(top.r / top.w), Math.round(top.g / top.w), Math.round(top.b / top.w)] : null;
     if (badge && !brand) brand = bg.map(Math.round);
-    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear };
+    return { k: k, box: badge ? [0, 0, w - 1, h - 1] : [x0, y0, x1, y1], light: clear && n > 0 && exposed / n > 0.08, badge: badge, brand: brand, ink: ink, clear: clear, knock: knock, bg: bg, lightInside: solid ? lightInside / solid : 0 };
   }
 
   function stage(img) {
@@ -112,11 +151,20 @@
     var isSvg = img.dataset.type === 'svg';  // vector: already sharp, and without a fixed size it can't be cropped reliably
     var sx = info.box[0] / info.k, sy = info.box[1] / info.k, sw = (info.box[2] - info.box[0] + 1) / info.k, sh = (info.box[3] - info.box[1] + 1) / info.k;
     sw = Math.min(sw, nw - sx); sh = Math.min(sh, nh - sy);
+    var G = glassMode(), plan = null;
+    if (G && info.clear && !info.badge && info.ink.length && legible(info.ink, GLASS_L) < 0.85) plan = info.lightInside > 0.08 ? 'flip' : 'lift';
     var o = Math.min(1, MAX_OUT / Math.max(sw, sh)), out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(sw * o)); out.height = Math.max(1, Math.round(sh * o));
     if (!isSvg) {
       try {
-        out.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        var octx = out.getContext('2d', { willReadFrequently: true });
+        octx.drawImage(img, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        if (info.knock || plan) {
+          var id = octx.getImageData(0, 0, out.width, out.height);
+          if (info.knock) knockWhite(id.data, info.bg);
+          if (plan) repaint(id.data, plan);
+          octx.putImageData(id, 0, 0);
+        }
         img.src = out.toDataURL('image/png');
       } catch (e) { /* keep the original */ }
       // never stretch a small file past its real size (it would blur): at most 1.25 screen pixels per image pixel
@@ -138,6 +186,13 @@
         var cxp = ((info.box[0] + info.box[2]) / 2) / (nw * info.k), cyp = ((info.box[1] + info.box[3]) / 2) / (nh * info.k);
         img.style.transform = 'scale(' + z.toFixed(2) + ') translate(' + ((0.5 - cxp) * 100).toFixed(1) + '%,' + ((0.5 - cyp) * 100).toFixed(1) + '%)';
       }
+    }
+    if (G) {  // dark glass: one stage for every logo; a vector logo we can't repaint is shown white if it doesn't read
+      if (isSvg && plan) holder.classList.add('lg-white');
+      if (info.badge) holder.classList.add('lg-badge');
+      if (plan) holder.dataset.repaint = plan;
+      holder.classList.add('lg-ready');
+      return;
     }
     var forced = holder.dataset.bg;  // Light / Dark chosen by a person on the Setup tab wins
     var dark = forced === 'dark' || (forced !== 'light' && info.light);
