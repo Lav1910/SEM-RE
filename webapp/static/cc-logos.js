@@ -140,7 +140,7 @@
       var b = info.brand || [10, 104, 106], mix = lum(b[0], b[1], b[2]) < 0.3 ? 0.14 : 0.38;
       var darkL = relLum(b[0] * mix + 18 * (1 - mix), b[1] * mix + 53 * (1 - mix), b[2] * mix + 54 * (1 - mix));
       var stageL = dark ? darkL : 0.9;
-      if (info.clear && !info.badge && legible(info.ink, stageL) < 0.5) { dark = true; holder.classList.add('lg-white'); }
+      if (info.clear && !info.badge && legible(info.ink, stageL) < 0.8) { dark = true; holder.classList.add('lg-white'); }
     }
     if (dark) holder.classList.add('lg-dark');
     if (info.badge) holder.classList.add('lg-badge');
