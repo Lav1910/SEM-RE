@@ -1,0 +1,117 @@
+/* Change 90: dark glass theme for the working app (Audits, Bulk, To-do, Delivery, Admin, Account).
+   Loaded after app.css and cc.css; active only on pages whose <body> has class "glass". Client-facing pages
+   (shared report, client portal, print views) keep the light HBM look.
+   The colour tokens below replace the light ones; components get frosted panels, a soft teal glow and brighter
+   teal accents that read on near-black. */
+
+body.glass {
+  color-scheme: dark;
+  /* ink and lines */
+  --ink:#E6F0F0; --ink2:#A7BBBC; --muted:#7D9394; --deep:#E6F0F0;
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.14); --soft-line:rgba(255,255,255,.07);
+  /* surfaces */
+  --ground:#050C0D; --paper:rgba(255,255,255,.04); --paper-edge:rgba(255,255,255,.10);
+  --soft:rgba(255,255,255,.035); --wash:rgba(15,178,181,.13); --panel:rgba(255,255,255,.03);
+  --rail:rgba(8,20,21,.55); --side:rgba(255,255,255,.02); --g-track:rgba(255,255,255,.08);
+  /* brand: brighter teal so links and active states read on dark */
+  --teal:#2CCACD; --teal-b:#0FB2B5; --glow:rgba(15,178,181,.35);
+  /* status, tuned for dark (same meaning: good / warning / bad / info) */
+  --good:#3DD69A; --good-bg:rgba(61,214,154,.12); --warn:#F2B35C; --warn-bg:rgba(242,179,92,.12);
+  --bad:#FF7F73; --bad-bg:rgba(255,127,115,.12); --info:#7DB4F5; --info-bg:rgba(125,180,245,.12);
+  --al-red:#FF7F73; --al-red-bg:rgba(255,127,115,.10); --al-red-line:rgba(255,127,115,.32);
+  --al-amber:#F2B35C; --al-amber-bg:rgba(242,179,92,.10); --al-amber-line:rgba(242,179,92,.32);
+  --al-info:#2CCACD; --al-info-bg:rgba(44,202,205,.10); --al-info-line:rgba(44,202,205,.30);
+  --al-good:#3DD69A; --al-good-bg:rgba(61,214,154,.10); --al-good-line:rgba(61,214,154,.30);
+  --violet:#A9ADF5; --glass-blur:blur(18px) saturate(140%);
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35);
+
+  background:
+    radial-gradient(60vw 50vh at 100% 0%, rgba(15,178,181,.16) 0%, transparent 60%),
+    radial-gradient(50vw 50vh at 0% 100%, rgba(10,104,106,.22) 0%, transparent 60%),
+    radial-gradient(40vw 40vh at 55% 45%, rgba(15,178,181,.05) 0%, transparent 70%),
+    var(--ground);
+  background-attachment:fixed;
+}
+body.glass ::selection { background:rgba(15,178,181,.35); color:#fff; }
+body.glass a { color:var(--teal); }
+body.glass h1, body.glass h2, body.glass h3, body.glass .page-title, body.glass strong, body.glass b { color:var(--ink); }
+
+/* ---------- frosted surfaces ---------- */
+body.glass :is(.card, .panel, .tile-tabs, .cc-tile, .cc-board, .ctile, .cc-hero, .cc-sum > div, .src-tile, .post-card, .al-row,
+  .src-line, .login-card, .modal, .dialog, .pop, .menu) {
+  background:var(--paper); border-color:var(--paper-edge); box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+}
+body.glass :is(.card, .panel):hover { border-color:rgba(255,255,255,.12); }
+
+/* ---------- rail and side menus ---------- */
+body.glass .rail { background:var(--rail); border-right:1px solid var(--line); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
+body.glass .rail-item { color:#8FA5A6; }
+body.glass .rail-item:hover { background:rgba(255,255,255,.06); color:var(--ink); }
+body.glass .rail-item.on { background:linear-gradient(180deg, rgba(15,178,181,.28), rgba(15,178,181,.12)); color:#7FF0F2;
+  box-shadow:inset 0 0 0 1px rgba(63,214,216,.35), 0 6px 18px rgba(15,178,181,.22); }
+body.glass .rail-item.on svg { filter:drop-shadow(0 0 6px rgba(63,214,216,.6)); }
+body.glass .rail { --rail-pencil:#0B1A1B; }
+body.glass .side { background:var(--side); border-right:1px solid var(--line); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
+body.glass .side-link { color:var(--ink2); }
+body.glass .side-link:hover { background:rgba(255,255,255,.05); color:var(--ink); }
+body.glass .side-link.on { background:var(--wash); color:#7FF0F2; box-shadow:inset 2px 0 0 var(--teal-b); }
+body.glass .toolbar { border-bottom-color:var(--line); }
+
+/* ---------- buttons, inputs, tabs ---------- */
+body.glass .btn-primary, body.glass .btn-dark { background:linear-gradient(135deg, #12C3C6 0%, #0A8E91 100%); color:#03191A; border-color:transparent;
+  box-shadow:0 8px 22px var(--glow), inset 0 1px 0 rgba(255,255,255,.25); }
+body.glass .btn-primary:hover, body.glass .btn-dark:hover { background:linear-gradient(135deg, #2FD6D9 0%, #0FA3A6 100%); }
+body.glass .btn-ghost { background:rgba(255,255,255,.04); color:var(--teal); border-color:var(--line2); }
+body.glass .btn-ghost:hover { background:var(--wash); border-color:rgba(63,214,216,.4); }
+body.glass :is(input[type=text], input[type=email], input[type=password], input[type=number], input[type=url], input[type=search], input[type=date],
+  textarea, select) {
+  background:rgba(0,0,0,.28); color:var(--ink); border-color:var(--line2);
+}
+body.glass :is(input, textarea)::placeholder { color:#5F7677; }
+body.glass :is(input, textarea, select):focus { border-color:rgba(63,214,216,.55); box-shadow:0 0 0 3px rgba(15,178,181,.18); outline:none; }
+body.glass select option { background:#0B1718; color:var(--ink); }
+body.glass .seg, body.glass .seg-item { background:rgba(255,255,255,.03); }
+body.glass .seg-item.on, body.glass .tabs a.on, body.glass .tile.on { background:var(--wash); color:#7FF0F2; box-shadow:inset 0 0 0 1px rgba(63,214,216,.35); }
+body.glass .tile { background:transparent; }
+body.glass :is(.cc-tabs, .cc-ctabs) { background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px var(--line); }
+body.glass :is(.cc-tabs, .cc-ctabs) a:hover { background:rgba(255,255,255,.06); }
+body.glass .analyze { background:rgba(0,0,0,.28); }
+body.glass .analyze input { background:transparent; }
+
+/* ---------- tables ---------- */
+body.glass th, body.glass .t th { color:var(--muted); background:transparent; border-bottom-color:var(--line2); }
+body.glass td { border-bottom-color:var(--line); }
+body.glass tbody tr:hover td { background:rgba(255,255,255,.025); }
+
+/* ---------- pills, flashes, small labels ---------- */
+body.glass .p-mute { background:rgba(255,255,255,.06); color:#9FB2B3; }
+body.glass .p-info { background:var(--wash); color:#7FF0F2; }
+body.glass .info { border-color:rgba(255,255,255,.22); color:#8FA5A6; }
+body.glass .page-title span, body.glass .crumbs, body.glass .crumbs a { color:var(--muted); }
+body.glass .flash { border:1px solid var(--line2); }
+body.glass .cc-banner code, body.glass .tile-health, body.glass .pc-date { background:rgba(5,12,13,.75); color:var(--ink); }
+
+/* ---------- charts and bars: keep tracks visible on dark ---------- */
+body.glass .bar, body.glass .dist-bar, body.glass .stackbar { background:rgba(255,255,255,.07); }
+body.glass .gauge-text, body.glass .g-band { color:var(--ink); }
+
+/* ---------- scrollbars ---------- */
+body.glass ::-webkit-scrollbar { width:10px; height:10px; }
+body.glass ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:99px; border:2px solid transparent; background-clip:padding-box; }
+body.glass ::-webkit-scrollbar-track { background:transparent; }
+
+@media (prefers-reduced-transparency: reduce) {
+  body.glass { --paper:#0E1A1B; --rail:#0A1516; --side:#0A1516; }
+  body.glass * { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+}
+body.glass .login-shell { background:transparent; }
+
+/* ---------- active states that used the dark brand fill ---------- */
+body.glass :is(.acct-link.on, .sf-btn.on) { background:var(--wash); border-color:rgba(63,214,216,.35); color:#7FF0F2; box-shadow:inset 0 0 0 1px rgba(63,214,216,.3); }
+body.glass .sf-btn.on b { color:#7FF0F2; }
+
+/* ---------- logos that are drawn in black or dark teal ---------- */
+body.glass img[src*="chatgpt"], body.glass img[src*="openai"] { filter:invert(1) brightness(1.1); }
+body.glass .rail-logo img { filter:brightness(2.1) saturate(1.3) drop-shadow(0 0 8px rgba(63,214,216,.35)); }
+body.glass :is(input, select, textarea):disabled { opacity:.55; cursor:not-allowed; }

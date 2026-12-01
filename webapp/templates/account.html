@@ -56,6 +56,18 @@
       </div>
       <footer><button class="btn btn-primary" type="submit" form="profile-form" data-save disabled>Save changes</button></footer>
     </section>
+    <section class="acct-card">
+      <header><span class="acct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></span>
+        <div><h2>Appearance</h2><p>How the app looks for you. Only you see this choice; client links and reports always stay light.</p></div></header>
+      <form class="acct-body theme-pick" method="post" action="{{ url_for('account_theme') }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        {% set cur = 'glass' if u.theme == 'glass' else 'light' %}
+        <button class="theme-opt {{ 'on' if cur == 'light' }}" name="theme" value="light" {{ 'aria-pressed=true' if cur == 'light' }}>
+          <span class="theme-swatch light" aria-hidden="true"><i></i><i></i><i></i></span><b>Light</b><small>The current look</small></button>
+        <button class="theme-opt {{ 'on' if cur == 'glass' }}" name="theme" value="glass" {{ 'aria-pressed=true' if cur == 'glass' }}>
+          <span class="theme-swatch glass" aria-hidden="true"><i></i><i></i><i></i></span><b>Dark glass <span class="acct-badge">Beta</span></b><small>Near-black with frosted panels and HBM teal</small></button>
+      </form>
+    </section>
   {% elif tab == 'security' %}
     <section class="acct-card">
       <header><span class="acct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>

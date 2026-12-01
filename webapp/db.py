@@ -202,7 +202,8 @@ LATER_COLUMNS = {
                ("via", "TEXT"), ("services", "TEXT")],
     "users": [("role", "TEXT NOT NULL DEFAULT 'sales'"), ("google_sub", "TEXT"), ("pending", "INTEGER NOT NULL DEFAULT 0"),
               ("last_login", "REAL"), ("avatar_at", "REAL"),
-              ("cc_access", "INTEGER NOT NULL DEFAULT 0")],  # change 64: may open the Command Center
+              ("cc_access", "INTEGER NOT NULL DEFAULT 0"),  # change 64: may open the Command Center
+              ("theme", "TEXT")],  # change 90: "glass" = the dark glass look (personal switch while it is in beta)
     "strategy_content": [("lease_until", "REAL")],
     # change 62: a visit counts (email alert, view totals) only once it looks like a real person; skip says why it never will
     "cc_tasks": [("parent", "TEXT")],  # change 64: subtasks don't count as a second deliverable
