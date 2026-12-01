@@ -55,3 +55,27 @@ class ThemeSwitch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UnslopScope(unittest.TestCase):
+    """Change 95: the unslop patch is scoped to internal pages; client pages keep app.css as it is."""
+    def test_patch_only_targets_internal_pages(self):
+        css = open(os.path.join(ROOT, "webapp", "static", "app-unslop.css")).read()
+        rules = [l for l in css.splitlines() if "{" in l and not l.startswith("@")]
+        self.assertTrue(rules)
+        self.assertTrue(all("body.app" in l for l in rules))
+
+    def test_internal_pages_carry_the_app_class(self):
+        from webapp import app as appmod
+        app = appmod.app
+        app.config["TESTING"] = True
+        db.init()
+        email = "scope@homebuildermarketers.com"
+        if not db.q("SELECT 1 FROM users WHERE email=?", (email,), one=True):
+            db.x("INSERT INTO users (email, name, password_hash, is_admin, role, created_at) VALUES (?,?,?,?,?,?)",
+                 (email, "S", "!", 0, "sales", time.time()))
+        c = app.test_client()
+        with c.session_transaction() as s:
+            s["uid"] = db.q("SELECT id FROM users WHERE email=?", (email,), one=True)["id"]
+        body = c.get("/todo").get_data(as_text=True).split("<body", 1)[1].split(">", 1)[0]
+        self.assertIn("app", body.split('"')[1].split())

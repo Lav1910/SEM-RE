@@ -44,9 +44,11 @@
 {% block head %}{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static', filename='glass.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='graphite.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app-unslop.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='unslop-light.css') }}">
 {% block tail_css %}{% endblock %}
 </head>
-<body class="{% if g.user %}has-rail{% endif %} {% block theme %}{{ 'glass' if g.user and g.user['theme'] == 'glass' }}{% endblock %}">
+<body class="{% if g.user %}has-rail{% endif %} {% block theme %}{{ 'app' if g.user }} {{ 'glass' if g.user and g.user['theme'] == 'glass' }}{% endblock %}">
 {% if g.user %}
 <aside class="rail" aria-label="Main">
   <a class="rail-logo" href="{{ url_for('dashboard') }}" title="AEO Snapshot by Home Builder Marketers" aria-label="AEO Snapshot"><span class="mono-crop"><img src="{{ url_for('static', filename='hbm-logo.png') }}" alt=""></span></a>
