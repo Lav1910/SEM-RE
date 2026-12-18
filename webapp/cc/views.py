@@ -1235,3 +1235,4 @@ def cc_client_gbp(cid):
 
 
 from . import seo_views  # noqa: E402,F401  (change 101: SEO tasks, an SEO-only ClickUp inside Delivery)
+from . import qn_views  # noqa: E402,F401  (change 105: Questionnaires, registered after the Delivery routes)

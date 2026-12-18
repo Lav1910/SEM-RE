@@ -1,0 +1,23 @@
+{% extends "cc_base.html" %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-qn.css') }}">{% endblock %}
+{% block cc_title %}Questionnaires settings{% endblock %}
+{% block cc_h1 %}Questionnaires settings{% endblock %}
+{% block cc_sub %}Spending, question count and link expiry for every client's questionnaire.{% endblock %}
+{% block cc %}
+<section class="card">
+  <h2>Defaults</h2>
+  <form method="post" class="qn-iform">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="ccf-f"><span class="ccf-l">Monthly cap per client (USD)</span><input type="number" name="cap_usd" min="0" max="50" step="0.5" value="{{ S.cap_usd }}" {{ 'disabled' if not owner }}></label>
+    <label class="ccf-f"><span class="ccf-l">Questions per questionnaire (20 to 30)</span><input type="number" name="questions" min="20" max="30" value="{{ S.questions }}" {{ 'disabled' if not owner }}></label>
+    <label class="ccf-f"><span class="ccf-l">Client link lasts (days)</span><input type="number" name="expiry_days" min="7" max="180" value="{{ S.expiry_days }}" {{ 'disabled' if not owner }}></label>
+    {% if owner %}<div class="qn-wide"><button class="btn btn-primary btn-small">Save</button></div>{% endif %}
+  </form>
+  {% if S.set_by %}<p class="small muted">Last changed by {{ S.set_by }}, {{ fmt_ago(S.set_at) }}.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Spending</h2>
+  <p>{{ month.n or 0 }} questionnaires in the last 31 days, ${{ '%.2f'|format(month.c or 0) }} in research and AI drafting.</p>
+  <p class="small muted">Each run uses about 4 Google Trends lookups ($0.011 each), 3 Google searches through DataForSEO and one AI draft. The estimate is shown before every run, and a run that would go over the client's monthly cap doesn't start. Search Console and ClickUp cost nothing.</p>
+</section>
+{% endblock %}

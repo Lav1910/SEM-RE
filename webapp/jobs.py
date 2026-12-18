@@ -292,6 +292,10 @@ def work(seconds=TICK):
         if cc_sync.work_one():
             did = True
             continue
+        from .cc import core as cc_core, qn  # change 105: questionnaire research and drafts
+        if cc_core.enabled() and qn.work_one():
+            did = True
+            continue
         break
     return did
 
@@ -303,8 +307,8 @@ def pending():
 
 
 def _cc_pending():
-    from .cc import sync as cc_sync
-    return cc_sync.pending()
+    from .cc import core as cc_core, qn, sync as cc_sync
+    return cc_sync.pending() or (cc_core.enabled() and qn.pending())
 
 
 def kick(base_url=None, times=1):
