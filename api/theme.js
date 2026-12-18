@@ -33,7 +33,8 @@ module.exports = async (req, res) => {
     await page.setViewport({ width: 1366, height: 900 });
     await page.setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 HBM-Keystone-theme");
     await page.setRequestInterception(true);
-    page.on("request", (r) => {
+    const route = (r) => {
+      if (r.isInterceptResolutionHandled && r.isInterceptResolutionHandled()) return;
       let u;
       try { u = new URL(r.url()); } catch (e) { return r.abort(); }
       if (u.protocol === "data:" || u.protocol === "blob:") return r.continue();
@@ -44,18 +45,19 @@ module.exports = async (req, res) => {
       if (u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com") return r.continue();
       if (["stylesheet", "font", "image"].includes(type)) return r.continue();
       return r.abort();  // third-party scripts, trackers, frames, XHR
-    });
-    try {
-      await page.goto(target.href, { waitUntil: "networkidle2", timeout: 30000 });
-    } catch (e) {
-      if (!page.url() || page.url() === "about:blank") throw e;  // slow trackers: read what has loaded
-    }
-    await new Promise((r) => setTimeout(r, 1200));  // fonts and late styles
+    };
+    page.on("request", (r) => { try { route(r); } catch (e) { r.abort().catch(() => {}); } });
+    // the page's own content first, then a few seconds for styles and fonts (waiting for a fully quiet network can hang)
+    await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 25000 });
+    await page.waitForNetworkIdle({ idleTime: 700, timeout: 9000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 800));
     if (!own(new URL(page.url()).hostname)) return send(422, { ok: false, error: "the site sent the browser to another website" });
     const report = await page.evaluate(extractTheme);
     send(200, { ok: true, report });
   } catch (e) {
-    send(502, { ok: false, error: "the page didn't load in time" });
+    const why = String((e && e.message) || e).split("\n")[0].slice(0, 200);
+    console.error("theme read failed for", target.hostname, why);
+    send(502, { ok: false, error: why });
   } finally {
     if (browser) await browser.close();
   }
