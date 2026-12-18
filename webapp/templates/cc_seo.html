@@ -5,6 +5,7 @@
 {% block cc_h1 %}Campaigns{% endblock %}
 {% block cc_sub %}Every client's SEO work from ClickUp, without the website, ads and other projects. Open a client to see and update their SEO tasks; changes go back to ClickUp.{% endblock %}
 {% block cc_meta %}
+  <span class="seo-mode {{ 'm-on' if live else '' }}" title="{{ 'ClickUp tells Keystone about task changes within seconds' if live else 'Tasks are read when a client is opened and in the background' }}">Live updates: {{ 'on' if live else 'off' }}</span>
   <span class="seo-mode m-{{ S.write_mode }}" title="Whether changes made here are written to ClickUp">Write-back: {{ {'off': 'off', 'test': 'test list only', 'on': 'on'}[S.write_mode] }}</span>
   {% if cc_edit %}<a class="btn btn-ghost btn-small" href="{{ url_for('cc_seo_settings') }}">Settings</a>{% endif %}
 {% endblock %}
@@ -29,14 +30,14 @@
       {% if not r.clickup_folder %}
       <td colspan="6" class="muted small">No ClickUp folder linked</td>
       {% elif not r.lists_total %}
-      <td colspan="5" class="muted small">Not read from ClickUp yet: open the client to sync</td><td>—</td>
+      <td colspan="5" class="muted small">{% if reading.get(r.id) %}<span class="seo-sync busy">Reading ClickUp…</span>{% else %}Not read from ClickUp yet{% endif %}</td><td>—</td>
       {% else %}
       <td class="num">{{ r.lists_seo }}<span class="muted">/{{ r.lists_total }}</span></td>
       <td class="num"><b>{{ r.open }}</b></td>
       <td class="num">{% if r.overdue %}<span class="seo-bad">{{ r.overdue }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
       <td class="num">{{ r.week or '0' }}</td>
       <td class="num">{{ r.review or '0' }}</td>
-      <td class="small muted">{{ fmt_ago(r.synced) }}</td>
+      <td class="small muted">{% if reading.get(r.id) == 'running' %}<span class="seo-sync busy">Reading…</span>{% else %}{{ fmt_ago(r.synced) }}{% endif %}</td>
       {% endif %}
     </tr>
     {% else %}
@@ -46,4 +47,6 @@
   </table></div>
 </section>
 <script>document.querySelectorAll('.seo-crow').forEach(function(tr){tr.addEventListener('click',function(e){if(e.target.closest('a'))return;location.href=tr.dataset.href;});});</script>
+{% if reading %}<script>/* some clients are being read from ClickUp in the background: show them as they finish */
+setTimeout(function () { if (!document.querySelector('.seo-search:focus')) location.reload(); }, 20000);</script>{% endif %}
 {% endblock %}

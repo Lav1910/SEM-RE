@@ -33,6 +33,12 @@
 </section>
 
 <section class="card">
+  <h2>Reading every client</h2>
+  <p class="small muted">Keystone reads each linked client's whole ClickUp folder in the background: whenever Campaigns is open and a client's last read is over {{ '3 hours' if wh else '30 minutes' }} old, and every morning. Opening a client reads it again if it's over {{ '30 minutes' if wh else '2 minutes' }} old.</p>
+  {% if owner %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="read_all"><button class="btn btn-ghost btn-small">Read every client now</button></form>{% endif %}
+</section>
+
+<section class="card">
   <h2>Assignee list</h2>
   <p class="small muted">The ClickUp workspace's members, read once a day for the assignee picker.</p>
   <form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="members"><button class="btn btn-ghost btn-small" {{ 'disabled' if not owner }}>Read again now</button></form>

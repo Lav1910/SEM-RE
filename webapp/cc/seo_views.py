@@ -28,6 +28,7 @@ def _fmt_ts(ts):
 
 
 app.jinja_env.globals["cc_fmt_ts"] = _fmt_ts
+app.jinja_env.globals["type_labels"] = seo.TYPE_LABELS
 
 
 def _owner():
@@ -41,6 +42,19 @@ def _client(cid):
     return data.d(c)
 
 
+def _sweep(force=False, why="campaigns sweep"):
+    """Queue background ClickUp reads for out-of-date clients and start a worker for them (change 103)."""
+    try:
+        n = seo.sweep(force=force, why=why)
+    except Exception:  # noqa: BLE001  (a page must never fail because the sweep did)
+        log.exception("Campaigns sweep failed")
+        return 0
+    if n:
+        from webapp import jobs
+        jobs.kick(PUBLIC_URL or request.host_url)
+    return n
+
+
 def _json_error(msg, code=400):
     return jsonify({"ok": False, "error": msg}), code
 
@@ -48,6 +62,9 @@ def _json_error(msg, code=400):
 @app.route("/delivery/seo")
 @cc_required
 def cc_seo():
+    if clickup.connected():
+        _sweep()
+    reading = seo.reading_now()
     rows = seo.clients_overview()
     P = data.people()
     for r in rows:
@@ -56,13 +73,15 @@ def cc_seo():
     q = (request.args.get("q") or "").strip().lower()
     shown = [r for r in rows if not q or q in (r["name"] + " " + (r["domain"] or "")).lower()]
     return render_template("cc_seo.html", rows=shown, total=len(rows), q=q, L=logos(), S=seo.settings(), clickup_on=clickup.connected(),
-                           fmt_ago=_fmt_ago, linked=sum(1 for r in rows if r["clickup_folder"]))
+                           fmt_ago=_fmt_ago, linked=sum(1 for r in rows if r["clickup_folder"]), reading=reading, live=bool(seo.webhook()))
 
 
 @app.route("/delivery/seo/<int:cid>")
 @cc_required
 def cc_seo_client(cid):
     c = _client(cid)
+    if clickup.connected():
+        _sweep()
     b = seo.board(cid)
     S = seo.settings()
     test_list = S["test_list"]
@@ -248,6 +267,9 @@ def cc_seo_settings():
             elif act == "webhook_off":
                 seo.webhook_disconnect(g.user["email"])
                 flash("Live updates are off.", "ok")
+            elif act == "read_all":
+                n = _sweep(force=True, why="read every client")
+                flash(f"Reading {n} clients' ClickUp folders in the background. The clients page shows each one as it finishes.", "ok")
             elif act == "members":
                 n = len(seo.members(refresh=True))
                 flash(f"{n} ClickUp workspace members read.", "ok")
