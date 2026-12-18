@@ -432,7 +432,7 @@
     var dates = el('div', { class: 'sd-dates' });
     function dateCtl(which, label) {
       var v = t[which], late = which === 'due' && v && v < Date.now() / 1000 && t.status_type !== 'closed';
-      var wrap = el('span', { class: 'sd-date' + (v ? '' : ' empty') + (late ? ' late' : '') });
+      var wrap = el('span', { class: 'sd-date' + (v ? '' : ' is-empty') + (late ? ' late' : '') });
       var btn = el('button', { type: 'button', class: 'sd-dbtn', 'aria-label': label + ': ' + (v ? fmt(v) : 'none') }, [el('span', { text: v ? fmt(v) : label })]);
       wrap.appendChild(btn);
       if (canWrite) {
@@ -455,7 +455,7 @@
 
     // priority: ClickUp's four flags
     var pr = (t.priority || j.priority || '').toLowerCase(), pinfo = PRIORITY.filter(function (p) { return p.key === pr; })[0];
-    var pBtn = el('button', { type: 'button', class: 'sd-prio' + (pinfo ? '' : ' empty'), style: '--c:' + (pinfo ? pinfo.color : '#8D99A0'), 'aria-haspopup': 'listbox' },
+    var pBtn = el('button', { type: 'button', class: 'sd-prio' + (pinfo ? '' : ' is-empty'), style: '--c:' + (pinfo ? pinfo.color : '#8D99A0'), 'aria-haspopup': 'listbox' },
       pinfo ? [icon(ICONS.priority), el('span', { text: pinfo.label })] : [el('span', { text: 'Empty' })]);
     if (canWrite) {
       pBtn.addEventListener('click', function () {

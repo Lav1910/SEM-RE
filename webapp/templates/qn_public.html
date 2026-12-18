@@ -1,120 +1,208 @@
 <!doctype html>
-{# change 106: the client's questionnaire page, drawn in the client's own theme. Phase 2 shows it as a team-only preview;
-   phase 3 serves it at the client's private link. Same layout for every client, their colours, fonts, logo and words. #}
+{# change 106/107: the client's questionnaire, in the patterns of HBM's report design (cover band with arcs, key-figure
+   strip, "In short", numbered sections, closing card, footer line) but in the client's own colours, fonts and logo.
+   Phase 2 shows it as a team-only preview; phase 3 serves it at the client's private link. #}
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>{{ c.name }} · A few questions from Home Builder Marketers</title>
+<title>{{ c.name }} · Content questionnaire · Home Builder Marketers</title>
 {% if fonts_url %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{{ fonts_url }}">{% endif %}
+{% set n_sections = sections|selectattr('0', 'in', qs|map(attribute='section')|list)|list|length %}
+{% set minutes = ((qs|length) * 1.1)|round|int %}
 <style>
 :root {
   --q-primary:{{ t.primary }}; --q-on-primary:{{ t.on_primary }}; --q-deep:{{ t.deep }}; --q-on-deep:{{ t.on_deep }};
   --q-ink:{{ t.ink }}; --q-muted:{{ t.muted }}; --q-bg:{{ t.bg }}; --q-surface:{{ t.surface }}; --q-line:{{ t.line }}; --q-link:{{ t.link }};
   --q-head:"{{ t.font_head }}", system-ui, sans-serif; --q-body:"{{ t.font_body }}", system-ui, sans-serif;
   --q-head-weight:{{ t.head_weight or 600 }}; --q-radius:{{ t.radius if t.radius is not none else 8 }}px;
+  /* text in the brand colour uses --q-link (the readable shade); rules, bars and buttons use --q-primary */
   --q-btn-case:{{ 'uppercase' if t.btn_upper else 'none' }};
+  --q-deep2:color-mix(in srgb, var(--q-deep) 62%, #000);
+  --q-glow:color-mix(in srgb, var(--q-primary) 55%, #fff);          /* the eyebrow and pill on the dark cover */
+  --q-tint:color-mix(in srgb, var(--q-primary) 7%, var(--q-surface)); /* callouts and the info row */
 }
 * { box-sizing:border-box; }
-html { -webkit-text-size-adjust:100%; }
-body { margin:0; background:var(--q-bg); color:var(--q-ink); font:16px/1.6 var(--q-body); }
+html { -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+body { margin:0; background:var(--q-surface); color:var(--q-ink); font:16px/1.6 var(--q-body); }
 a { color:var(--q-link); }
-.q-band { background:var(--q-deep); color:var(--q-on-deep); padding:28px 20px 76px; }
-.q-wrap { max-width:760px; margin:0 auto; }
-.q-brand { display:flex; align-items:center; gap:14px; }
-.q-logo { height:56px; min-width:56px; max-width:200px; padding:8px 12px; border-radius:calc(var(--q-radius) + 4px); background:#fff; display:grid; place-items:center; }
-.q-logo img { max-height:40px; max-width:176px; object-fit:contain; display:block; }
-.q-logo span { font:700 18px var(--q-head); color:#16302F; }
-.q-name { font:var(--q-head-weight) 15px var(--q-head); letter-spacing:.02em; opacity:.92; }
-.q-band h1 { font:var(--q-head-weight) clamp(28px, 5vw, 40px)/1.15 var(--q-head); margin:28px 0 10px; letter-spacing:-.01em; }
-.q-band p { margin:0; max-width:620px; opacity:.9; }
-.q-facts { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:18px; font-size:14px; opacity:.85; }
-.q-main { margin-top:-48px; padding:0 16px 120px; }
-.q-progress { position:sticky; top:0; z-index:3; background:var(--q-surface); border:1px solid var(--q-line); border-radius:calc(var(--q-radius) + 6px); padding:14px 18px;
-  display:flex; align-items:center; gap:14px; box-shadow:0 8px 24px rgba(0,0,0,.06); }
-.q-progress b { font:var(--q-head-weight) 14px var(--q-head); white-space:nowrap; }
-.q-bar { flex:1; height:8px; border-radius:99px; background:var(--q-line); overflow:hidden; }
-.q-bar i { display:block; height:100%; width:0; background:var(--q-primary); border-radius:99px; transition:width .3s ease; }
-.q-sec { background:var(--q-surface); border:1px solid var(--q-line); border-radius:calc(var(--q-radius) + 6px); padding:24px; margin-top:18px; }
-.q-sec h2 { display:flex; align-items:center; gap:12px; font:var(--q-head-weight) 21px/1.25 var(--q-head); margin:0 0 4px; }
-.q-num { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; background:var(--q-primary); color:var(--q-on-primary); font:700 14px var(--q-body); }
-.q-sub { margin:0 0 6px 42px; color:var(--q-muted); font-size:14px; }
-.q-q { padding:18px 0 4px; border-top:1px solid var(--q-line); margin-top:16px; }
-.q-q:first-of-type { border-top:0; }
-.q-q label.q-l { display:block; font-weight:600; font-size:16px; line-height:1.45; }
-.q-help { display:block; color:var(--q-muted); font-size:14px; margin-top:3px; }
-.q-in, .q-ta { width:100%; margin-top:10px; font:16px var(--q-body); color:var(--q-ink); background:var(--q-bg); border:1.5px solid var(--q-line);
-  border-radius:var(--q-radius); padding:12px 14px; transition:border-color .15s, box-shadow .15s; }
-.q-ta { min-height:96px; resize:vertical; }
-.q-in:focus, .q-ta:focus { outline:none; border-color:var(--q-primary); box-shadow:0 0 0 3px color-mix(in srgb, var(--q-primary) 22%, transparent); }
-.q-choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.q-choices label { position:relative; }
-.q-choices input { position:absolute; opacity:0; pointer-events:none; }
-.q-choices span { display:inline-block; padding:9px 16px; border:1.5px solid var(--q-line); border-radius:999px; cursor:pointer; font-size:15px; background:var(--q-bg); transition:all .15s; }
-.q-choices input:checked + span { background:var(--q-primary); border-color:var(--q-primary); color:var(--q-on-primary); }
-.q-choices input:focus-visible + span { box-shadow:0 0 0 3px color-mix(in srgb, var(--q-primary) 30%, transparent); }
-.q-skip { display:inline-block; margin-top:8px; font-size:13px; color:var(--q-muted); }
-.q-foot { position:fixed; left:0; right:0; bottom:0; z-index:4; background:color-mix(in srgb, var(--q-surface) 92%, transparent); backdrop-filter:blur(8px);
-  border-top:1px solid var(--q-line); padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
-.q-foot .q-wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.q-saved { font-size:14px; color:var(--q-muted); }
-.q-btn { font:600 16px var(--q-body); text-transform:var(--q-btn-case); letter-spacing:.02em; background:var(--q-primary); color:var(--q-on-primary); border:0;
-  border-radius:var(--q-radius); padding:13px 22px; cursor:pointer; transition:filter .15s, transform .1s; }
-.q-btn:hover { filter:brightness(1.06); } .q-btn:active { transform:translateY(1px); } .q-btn:disabled { opacity:.55; cursor:default; }
-.q-credit { text-align:center; font-size:13px; color:var(--q-muted); margin:28px 0 0; }
-.q-preview { background:#FFF4D6; color:#5A4300; font:600 13px system-ui, sans-serif; text-align:center; padding:7px 12px; }
-@media (max-width: 600px) { .q-sec { padding:18px; } .q-sub { margin-left:0; } .q-band { padding:22px 18px 68px; } .q-logo { height:48px; } }
-@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+.wrap { max-width:880px; margin:0 auto; padding:0 28px; }
+.label { font:600 12px/1.3 var(--q-body); letter-spacing:.16em; text-transform:uppercase; }
+
+/* ---------- cover */
+.cover { position:relative; overflow:hidden; color:var(--q-on-deep); background:linear-gradient(135deg, var(--q-deep) 0%, var(--q-deep2) 100%); padding:44px 0 58px; }
+.cover svg.arcs { position:absolute; right:-160px; bottom:-200px; width:640px; height:640px; pointer-events:none; }
+.cover .wrap { position:relative; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.logo { display:inline-flex; align-items:center; justify-content:center; height:64px; min-width:64px; max-width:230px; padding:10px 14px; border-radius:calc(var(--q-radius) + 6px); background:#fff; box-shadow:0 6px 20px rgba(0,0,0,.18); }
+.logo img { max-height:44px; max-width:200px; object-fit:contain; display:block; }
+.logo span { font:700 20px var(--q-head); color:#16302F; }
+.pill { border:1.5px solid color-mix(in srgb, var(--q-on-deep) 35%, transparent); border-radius:999px; padding:9px 18px; color:color-mix(in srgb, var(--q-on-deep) 82%, transparent); white-space:nowrap; }
+.eyebrow { margin:72px 0 14px; color:var(--q-glow); display:flex; flex-wrap:wrap; gap:6px 14px; }
+.eyebrow i { font-style:normal; opacity:.6; }
+.cover h1 { font:var(--q-head-weight) clamp(32px, 5.6vw, 54px)/1.08 var(--q-head); letter-spacing:-.015em; margin:0 0 16px; max-width:760px; }
+.cover .sub { font-size:clamp(17px, 2.4vw, 21px); margin:0; opacity:.95; }
+.cover .note { font-size:14px; margin:8px 0 0; opacity:.72; }
+
+/* ---------- key figures */
+.figs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); border-top:3px solid var(--q-primary); margin-top:40px; }
+.fig { padding:18px 18px 16px 0; }
+.fig + .fig { border-left:1px solid var(--q-line); padding-left:18px; }
+.fig .label { color:var(--q-muted); }
+.fig b { display:block; font:var(--q-head-weight) 34px/1.15 var(--q-head); color:var(--q-link); margin:10px 0 4px; letter-spacing:-.01em; }
+.fig span { color:var(--q-muted); font-size:14px; line-height:1.45; display:block; }
+
+/* ---------- in short + progress */
+.short { display:grid; grid-template-columns:200px minmax(0, 1fr); gap:28px; margin:34px 0 8px; }
+.short .label { color:var(--q-link); border-top:3px solid var(--q-primary); padding-top:12px; align-self:start; }
+.short p { margin:0 0 12px; color:color-mix(in srgb, var(--q-ink) 82%, var(--q-surface)); }
+.short p b { color:var(--q-ink); }
+.progress { position:sticky; top:0; z-index:5; margin:26px 0 0; background:var(--q-tint); border-radius:calc(var(--q-radius) + 6px); padding:14px 20px;
+  display:flex; align-items:center; gap:18px; box-shadow:0 1px 0 var(--q-line); backdrop-filter:blur(6px); }
+.progress b { font:var(--q-head-weight) 15px var(--q-head); white-space:nowrap; }
+.bar { flex:1; height:8px; border-radius:99px; background:color-mix(in srgb, var(--q-primary) 14%, var(--q-surface)); overflow:hidden; }
+.bar i { display:block; height:100%; width:0; background:var(--q-primary); border-radius:99px; transition:width .35s ease; }
+.progress .label { color:var(--q-muted); }
+
+/* ---------- sections */
+.sec { padding:48px 0 8px; scroll-margin-top:70px; }
+.shead { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:end; gap:20px; padding-bottom:18px; border-bottom:1px solid var(--q-line); }
+.num { font:300 clamp(48px, 7vw, 68px)/.9 var(--q-head); color:var(--q-link); letter-spacing:-.02em; }
+.shead h2 { font:var(--q-head-weight) clamp(24px, 3.4vw, 32px)/1.15 var(--q-head); margin:0 0 6px; letter-spacing:-.01em; }
+.shead p { margin:0; color:var(--q-muted); font-size:16px; }
+.shead .meta { text-align:right; font-size:14px; color:var(--q-muted); white-space:nowrap; }
+.shead .meta b { display:block; color:var(--q-ink); font:var(--q-head-weight) 15px var(--q-head); }
+.callout { margin:22px 0 4px; background:var(--q-tint); border-radius:calc(var(--q-radius) + 6px); padding:16px 20px; font-size:15px; }
+.callout b { color:var(--q-ink); }
+.q { padding:22px 0; border-bottom:1px solid var(--q-line); }
+.q label.qt, .q .qt { display:block; font-size:17px; line-height:1.45; }
+.q .qt b { color:var(--q-link); font-weight:700; margin-right:6px; }
+.q .qt strong { font-weight:600; color:var(--q-ink); }
+.help { display:block; color:var(--q-muted); font-size:14.5px; margin-top:4px; }
+.in, .ta { width:100%; margin-top:12px; font:16px var(--q-body); color:var(--q-ink); background:var(--q-surface); border:1.5px solid var(--q-line);
+  border-radius:var(--q-radius); padding:13px 15px; transition:border-color .15s, box-shadow .15s; }
+.ta { min-height:104px; resize:vertical; line-height:1.55; }
+.in:focus, .ta:focus { outline:none; border-color:var(--q-primary); box-shadow:0 0 0 3px color-mix(in srgb, var(--q-primary) 20%, transparent); }
+.in.narrow { max-width:260px; }
+.choices { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.choices label { position:relative; }
+.choices input { position:absolute; opacity:0; pointer-events:none; }
+.choices span { display:inline-block; padding:9px 18px; border:1.5px solid var(--q-line); border-radius:999px; cursor:pointer; font-size:15px; font-weight:500;
+  background:var(--q-surface); transition:all .15s; }
+.choices span:hover { border-color:color-mix(in srgb, var(--q-primary) 55%, var(--q-line)); }
+.choices input:checked + span { background:var(--q-primary); border-color:var(--q-primary); color:var(--q-on-primary); }
+.choices input:focus-visible + span { box-shadow:0 0 0 3px color-mix(in srgb, var(--q-primary) 28%, transparent); }
+
+/* ---------- closing card + footer */
+.closing { margin:56px 0 0; border-radius:calc(var(--q-radius) + 10px); color:var(--q-on-deep); background:linear-gradient(135deg, var(--q-deep), var(--q-deep2));
+  padding:34px 36px; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:24px; align-items:center; position:relative; overflow:hidden; }
+.closing .label { color:var(--q-glow); }
+.closing h3 { font:var(--q-head-weight) clamp(24px, 3.4vw, 30px)/1.2 var(--q-head); margin:8px 0 6px; }
+.closing p { margin:0; opacity:.82; font-size:15px; }
+.btn { font:600 16px var(--q-body); text-transform:var(--q-btn-case); letter-spacing:.03em; background:var(--q-primary); color:var(--q-on-primary); border:0;
+  border-radius:var(--q-radius); padding:15px 26px; cursor:pointer; transition:filter .15s, transform .1s; white-space:nowrap; }
+.btn:hover { filter:brightness(1.07); } .btn:active { transform:translateY(1px); } .btn:disabled { opacity:.6; cursor:default; }
+.saved { display:block; margin-top:8px; font-size:13px; opacity:.75; text-align:right; }
+.foot { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:26px 0 40px; margin-top:28px; color:var(--q-muted); }
+.foot .label { font-size:11px; letter-spacing:.14em; font-weight:500; }
+.preview-note { background:#FFF4D6; color:#5A4300; font:600 13px system-ui, sans-serif; text-align:center; padding:8px 12px; }
+
+@media (max-width: 760px) {
+  .wrap { padding:0 20px; }
+  .cover { padding:30px 0 44px; } .eyebrow { margin-top:48px; }
+  .pill { display:none; }
+  .figs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .fig:nth-child(3) { border-left:0; padding-left:0; } .fig:nth-child(n+3) { border-top:1px solid var(--q-line); }
+  .fig b { font-size:28px; }
+  .short { grid-template-columns:minmax(0, 1fr); gap:12px; }
+  .shead { grid-template-columns:auto minmax(0, 1fr); } .shead .meta { display:none; }
+  .closing { grid-template-columns:minmax(0, 1fr); padding:26px 22px; } .saved { text-align:left; }
+  .progress .label { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } html { scroll-behavior:auto; } }
 </style>
 </head>
 <body>
-{% if preview %}<div class="q-preview">Preview{% if sample %} with sample questions{% endif %}: this is how {{ c.name }} will see the form. Answers typed here aren't saved.</div>{% endif %}
-<header class="q-band">
-  <div class="q-wrap">
-    <div class="q-brand">
-      <span class="q-logo">{% if logo_url %}<img src="{{ logo_url }}" alt="{{ c.name }}">{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
-      <span class="q-name">{{ c.name }}</span>
+{% if preview %}<div class="preview-note">Preview{% if sample %} with sample questions{% endif %}: this is how {{ c.name }} will see the form. Nothing typed here is saved.</div>{% endif %}
+<header class="cover">
+  <svg class="arcs" viewBox="0 0 640 640" aria-hidden="true"><circle cx="320" cy="320" r="318" fill="none" stroke="currentColor" stroke-opacity=".10"/><circle cx="320" cy="320" r="250" fill="none" stroke="currentColor" stroke-opacity=".08"/><circle cx="320" cy="320" r="182" fill="none" stroke="currentColor" stroke-opacity=".06"/></svg>
+  <div class="wrap">
+    <div class="top">
+      <span class="logo">{% if logo_url %}<img src="{{ logo_url }}" alt="{{ c.name }}">{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
+      <span class="pill label">Content questionnaire</span>
     </div>
-    <h1>Help us tell your story</h1>
-    <p>We're writing {{ c.name }}'s next Google posts and blog articles. The best ones come from things only your team knows: real projects, how you work, and what your customers ask. Answer in your own words; short answers are fine.</p>
-    <div class="q-facts"><span>{{ qs|length }} questions</span><span>About {{ ((qs|length) * 1.2)|round|int }} minutes</span><span>Saves as you go</span><span>Skip anything you'd rather not answer</span></div>
+    <div class="eyebrow label"><span>{{ c.name }}</span><i>·</i><span>{{ qs|length }} questions</span><i>·</i><span>About {{ minutes }} minutes</span><i>·</i><span>{{ today }}</span></div>
+    <h1>Help us tell {{ c.name }}'s story</h1>
+    <p class="sub">Prepared by Home Builder Marketers for {{ c.name }}</p>
+    <p class="note">Your answers go only to the team writing your marketing. Nothing is published without your OK.</p>
   </div>
 </header>
-<main class="q-main"><div class="q-wrap">
-  <div class="q-progress" aria-live="polite"><b id="q-count">0 of {{ qs|length }} answered</b><span class="q-bar"><i id="q-bar"></i></span></div>
-  {% set n = namespace(i=0) %}
+
+<main class="wrap">
+  <section class="figs" aria-label="At a glance">
+    <div class="fig"><span class="label">Questions</span><b>{{ qs|length }}</b><span>Across {{ n_sections }} topics</span></div>
+    <div class="fig"><span class="label">Time</span><b>~{{ minutes }} min</b><span>Short answers are fine</span></div>
+    <div class="fig"><span class="label">Saved</span><b>As you go</b><span>Stop and come back later</span></div>
+    <div class="fig"><span class="label">Skip</span><b>Anything</b><span>Answer what you know</span></div>
+  </section>
+
+  <section class="short">
+    <span class="label">In short</span>
+    <div>
+      <p><b>We're writing {{ c.name }}'s next Google posts and blog articles.</b> The ones that bring in good enquiries come from things only your team knows: real projects, how you work, what things cost and what customers ask.</p>
+      <p><b>Answer in your own words.</b> A few sentences, a rough number or a quick example is plenty. We'll turn it into finished posts and send them to you before anything goes live.</p>
+    </div>
+  </section>
+
+  <div class="progress" aria-live="polite"><b id="q-count">0 of {{ qs|length }} answered</b><span class="bar"><i id="q-bar"></i></span><span class="label">{{ c.name }}</span></div>
+
+  {% set n = namespace(i=0, q=0) %}
   {% for key, label in sections %}{% set sec = qs|selectattr('section', 'equalto', key)|list %}{% if sec %}{% set n.i = n.i + 1 %}
-  <section class="q-sec" aria-labelledby="s-{{ key }}">
-    <h2 id="s-{{ key }}"><span class="q-num">{{ n.i }}</span>{{ label }}</h2>
-    {% for q in sec %}{% set fid = 'q' ~ q.id %}
-    <div class="q-q">
-      <label class="q-l" for="{{ fid }}" id="{{ fid }}-l">{{ q.text }}</label>
-      {% if q.help %}<span class="q-help" id="{{ fid }}-h">{{ q.help }}</span>{% endif %}
-      {% if q.kind == 'long' %}<textarea class="q-ta" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}></textarea>
-      {% elif q.kind == 'choice' or q.kind == 'yesno' %}
-        <div class="q-choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>
-      {% elif q.kind == 'number' %}<input class="q-in" type="number" inputmode="decimal" id="{{ fid }}" name="{{ fid }}">
-      {% elif q.kind == 'date' %}<input class="q-in" type="date" id="{{ fid }}" name="{{ fid }}">
-      {% else %}<input class="q-in" type="text" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{% endif %}
+  <section class="sec" id="s-{{ key }}" aria-labelledby="h-{{ key }}">
+    <div class="shead">
+      <span class="num" aria-hidden="true">{{ '%02d'|format(n.i) }}</span>
+      <div><h2 id="h-{{ key }}">{{ label }}</h2><p>{{ blurbs.get(key, '') }}</p></div>
+      <div class="meta"><b>{{ sec|length }} question{{ 's' if sec|length != 1 }}</b>Part {{ n.i }} of {{ n_sections }}</div>
+    </div>
+    {% if n.i == 1 %}<div class="callout"><b>Tip:</b> no need to write it perfectly. Bullet points, rough numbers and "it depends because…" are all useful to us.</div>{% endif %}
+    {% for q in sec %}{% set n.q = n.q + 1 %}{% set fid = 'q' ~ q.id %}
+    <div class="q">
+      {% if q.kind in ('choice', 'yesno') %}
+      <div class="qt" id="{{ fid }}-l"><b>{{ n.q }}.</b><strong>{{ q.text }}</strong></div>
+      {% if q.help %}<span class="help">{{ q.help }}</span>{% endif %}
+      <div class="choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>
+      {% else %}
+      <label class="qt" for="{{ fid }}"><b>{{ n.q }}.</b><strong>{{ q.text }}</strong></label>
+      {% if q.help %}<span class="help" id="{{ fid }}-h">{{ q.help }}</span>{% endif %}
+      {% if q.kind == 'long' %}<textarea class="ta" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}></textarea>
+      {% elif q.kind == 'number' %}<input class="in narrow" type="number" inputmode="decimal" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>
+      {% elif q.kind == 'date' %}<input class="in narrow" type="date" id="{{ fid }}" name="{{ fid }}">
+      {% else %}<input class="in" type="text" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{% endif %}
+      {% endif %}
     </div>
     {% endfor %}
   </section>
   {% endif %}{% endfor %}
-  <p class="q-credit">Prepared for {{ c.name }} by Home Builder Marketers. Your answers go only to the team working on your marketing.</p>
-</div></main>
-<footer class="q-foot"><div class="q-wrap"><span class="q-saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else 'Saved' }}</span><button class="q-btn" type="button" {{ 'disabled' if preview }}>Send my answers</button></div></footer>
+
+  <section class="closing" aria-label="Send">
+    <div><span class="label">Ready when you are</span><h3>Send your answers to Home Builder Marketers</h3><p>You can send part of it now and finish later. Questions? Reply to your account manager.</p></div>
+    <div><button class="btn" type="button" {{ 'disabled' if preview }}>Send my answers</button><span class="saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else 'Saved as you type' }}</span></div>
+  </section>
+
+  <footer class="foot"><span class="label">{{ c.name }} · Content questionnaire · Prepared by Home Builder Marketers</span><span class="label">{{ today }}</span></footer>
+</main>
 <script>
 (function () {
-  var total = {{ qs|length }}, fields = document.querySelectorAll('.q-ta, .q-in, .q-choices');
+  var total = {{ qs|length }}, fields = document.querySelectorAll('.ta, .in, .choices');
   function count() {
     var n = 0;
-    fields.forEach(function (f) { if (f.classList.contains('q-choices') ? f.querySelector('input:checked') : f.value.trim()) n++; });
+    fields.forEach(function (f) { if (f.classList.contains('choices') ? f.querySelector('input:checked') : f.value.trim()) n++; });
     document.getElementById('q-count').textContent = n + ' of ' + total + ' answered';
     document.getElementById('q-bar').style.width = (total ? n / total * 100 : 0) + '%';
   }
   document.addEventListener('input', count); document.addEventListener('change', count);
-  document.querySelectorAll('.q-ta').forEach(function (t) { t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 480) + 'px'; }); });
+  document.querySelectorAll('.ta').forEach(function (t) { t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 520) + 'px'; }); });
 })();
 </script>
 </body>

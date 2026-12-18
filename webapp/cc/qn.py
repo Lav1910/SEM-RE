@@ -32,6 +32,17 @@ SECTIONS = [
     ("stories", "Stories and reviews"),
 ]
 SECTION_LABELS = dict(SECTIONS)
+# the line under each section's heading on the client's form: what their answers turn into
+SECTION_BLURBS = {
+    "projects": "Real work we can show: these become your project posts and case studies.",
+    "process": "How a project runs with you, from first call to handover.",
+    "costs": "Only ranges you're happy to publish. Homeowners search for this more than anything.",
+    "local": "What you know about building here that out-of-town companies don't.",
+    "seasonal": "What people in your area are searching for right now.",
+    "faq": "The questions you answer on every call, answered once in public.",
+    "team": "The people behind the work, and what you stand behind.",
+    "stories": "Moments worth sharing, in your words.",
+}
 KINDS = {"short": "Short answer", "long": "Long answer", "choice": "Choice", "yesno": "Yes / no", "number": "Number", "date": "Date"}
 STATUS_LABELS = {"inputs": "Checking details", "queued": "Waiting to research", "researching": "Researching", "drafting": "Drafting questions",
                  "draft": "Draft ready", "failed": "Failed"}
