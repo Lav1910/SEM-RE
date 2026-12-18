@@ -920,3 +920,18 @@ def answers_text(f, c):
     if f.get("photos_url"):
         lines.append(f"Photos: {f['photos_url']}")
     return "\n".join(lines).strip()
+
+
+def share_message(c, n_questions, link):
+    """The note the AM sends with the link (editable before copying)."""
+    mins = max(5, round(n_questions * 1.1))
+    return (f"Hi {c['name']} team,\n\nWe're planning your next Google posts and blog articles, and the best ones come from things "
+            f"only you know. Could you answer a few questions for us? It takes about {mins} minutes, saves as you go, and you can "
+            f"skip anything.\n\n{link}\n\nIf you have project photos, there's a spot to share a folder link at the end. Thank you!")
+
+
+def latest_shareable(cid):
+    """The client's newest questionnaire that is ready to send or already sent (not removed, not still being built)."""
+    r = db.q("""SELECT id FROM qn_forms WHERE client_id=? AND status IN ('draft','published','answered','closed')
+                ORDER BY COALESCE(published_at, drafted_at, created_at) DESC""", (cid,), one=True)
+    return form(r["id"]) if r else None
