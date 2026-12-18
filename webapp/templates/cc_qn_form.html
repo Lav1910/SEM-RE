@@ -159,7 +159,8 @@
     <span class="qn-status s-{{ shown }}">{{ STATUS.get(shown, shown) }}</span></div>
   {% if link_state == 'ok' %}
   <div class="qn-link"><input id="qn-link" value="{{ link }}" readonly aria-label="Client link"><button type="button" class="btn btn-primary btn-small" data-copy="#qn-link">Copy link</button>
-    <a class="btn btn-ghost btn-small" href="{{ link }}" target="_blank" rel="noopener">Open as the client sees it</a></div>
+    <a class="btn btn-ghost btn-small" href="{{ link }}" target="_blank" rel="noopener">Try it (practice mode)</a></div>
+  <p class="small muted">Signed in to Keystone, the link opens in practice mode: everything works, nothing is saved. To see it exactly as {{ c.name }} does, with saving on, open it in a private window on a device that has never signed in, and remember that counts as a real visit.</p>
   <label class="ccf-f qn-msg"><span class="ccf-l">Message to send with it (edit freely)</span>
     <textarea id="qn-msg" rows="7">{{ share_message }}</textarea></label>
   <button type="button" class="btn btn-ghost btn-small" data-copy="#qn-msg">Copy message</button>

@@ -33,7 +33,7 @@
       <div class="qn-share-head"><b>{{ c.name }}'s questionnaire link</b><span class="qn-status s-{{ share.shown }}">{{ STATUS.get(share.shown, share.shown) }}</span>
         <span class="small muted">{{ share.n }} questions · works until {{ cc_fmt_ts(share.f.expires_at) }} · no login needed</span></div>
       <div class="qn-link"><input id="qn-share-link" value="{{ share.link }}" readonly aria-label="Client link"><button type="button" class="btn btn-primary btn-small" data-copy="#qn-share-link">Copy link</button>
-        <a class="btn btn-ghost btn-small" href="{{ share.link }}" target="_blank" rel="noopener">Open as the client sees it</a></div>
+        <a class="btn btn-ghost btn-small" href="{{ share.link }}" target="_blank" rel="noopener">Try it (practice mode)</a></div>
       <label class="ccf-f qn-msg"><span class="ccf-l">Message to send with it (edit freely)</span><textarea id="qn-share-msg" rows="7">{{ share.message }}</textarea></label>
       <div class="qn-buttons qn-left"><button type="button" class="btn btn-ghost btn-small" data-copy="#qn-share-msg">Copy message</button>
         <a class="link-btn" href="{{ url_for('cc_qn_form', fid=share.f.id, tab='send') }}">Link activity and settings</a></div>
