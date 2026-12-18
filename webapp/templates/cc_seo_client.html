@@ -1,7 +1,7 @@
 {% extends "cc_base.html" %}
 {% import "_cc.html" as m %}
 {% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}">{% endblock %}
-{% block cc_title %}{{ c.name }} · SEO tasks{% endblock %}
+{% block cc_title %}{{ c.name }} · Campaigns{% endblock %}
 {% macro pill(status, color) -%}
 <span class="seo-pill" style="--c:{{ color if color and color|length <= 9 and color.startswith('#') else '#87909e' }}">{{ status or '—' }}</span>
 {%- endmacro %}
@@ -22,7 +22,7 @@
 <section class="card cc-headcard seo-head">
   <span class="seo-logo big" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('cc_logo', cid=c.id, v=lg.v) }}" alt="{{ c.name }} logo"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
   <div class="hc-main">
-    <span class="eyebrow-sm"><a href="{{ url_for('cc_seo') }}">SEO tasks</a> · {{ c.package or 'Package not set' }}</span>
+    <span class="eyebrow-sm"><a href="{{ url_for('cc_seo') }}">Campaigns</a> · {{ c.package or 'Package not set' }}</span>
     <h1>{{ c.name }}</h1>
     <p class="sub">{{ b.tasks|selectattr('status_type', 'ne', 'closed')|list|length }} open SEO tasks in {{ b.lists|selectattr('is_seo')|list|length }} lists{% if b.hidden %} · {{ b.hidden }} non-SEO tasks hidden{% endif %}</p>
   </div>
