@@ -46,6 +46,10 @@ class Publishing(WithApp):
             self.assertEqual((r["slug"], r["finalised_n"], r["stage"]), ("deck-permits", 1, "approved"))
             page = boss.get(f"/content/items/{iid}").get_data(as_text=True)
             self.assertIn("Finalised", page)
+            pv = boss.get(f"/content/items/{iid}/preview").get_data(as_text=True)
+            self.assertIn("Deck permits", pv)
+            self.assertIn("Not published", pv)
+            self.assertIn(f"/content/media/", pv)
             self.assertIn("Publish to the website", page)
 
     def test_failing_checks_block_finalising(self):
