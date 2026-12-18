@@ -81,7 +81,8 @@ class Link(unittest.TestCase):
                 qn.edit_question(self.q["long"], OWNER, "Something else entirely?")
             # the team's own visit is read-only and not counted
             page = self.team().get(f"/q/{token}").get_data(as_text=True)
-            self.assertIn("read-only for you", page)
+            self.assertIn("Practice mode", page)
+            self.assertNotIn(" readonly", page)  # the team can try every field; the server still refuses their saves
             self.assertIsNone(qn.form(self.fid)["opened_at"])
             r = self.team().post(f"/q/{token}/save", data={"csrf": "t", "qid": self.q["long"], "value": "x"})
             self.assertEqual(r.status_code, 403)
