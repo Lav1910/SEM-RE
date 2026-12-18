@@ -165,6 +165,23 @@ class Link(unittest.TestCase):
         self.assertIn("Sent", page)
         self.assertIn("0 of 4", page)
 
+    def test_share_with_client_on_the_client_page(self):
+        page_url = f"/delivery/questionnaires/client/{self.cid}"
+        with self.env():
+            page = self.team(VIEWER).get(page_url).get_data(as_text=True)
+            self.assertIn("Share with client", page)
+            self.assertNotIn(">Publish and share<", page)  # viewers can't publish
+            page = self.team().get(page_url).get_data(as_text=True)
+            self.assertIn("4 questions are ready to share", page)
+            r = self.team().post(f"/delivery/questionnaires/form/{self.fid}/link", data={"csrf": "t", "act": "publish", "back": "client"})
+            self.assertIn(f"{page_url}?share=1#theme", r.headers["Location"])
+            page = self.team(VIEWER).get(page_url + "?share=1").get_data(as_text=True)
+        token = qn.form(self.fid)["token"]
+        self.assertIn(f"/q/{token}", page)  # the full address comes from PUBLIC_URL, read when the app starts
+        self.assertIn("Copy link", page)
+        self.assertIn("Copy message", page)
+        self.assertIn("about 5 minutes", page)
+
     def test_logo_only_through_a_real_link(self):
         token = self.publish()
         self.db.upsert("cc_logos", {"client_id": self.cid, "content": b"\x89PNG fake", "mime": "image/png", "fetched_at": time.time()}, ["client_id"])

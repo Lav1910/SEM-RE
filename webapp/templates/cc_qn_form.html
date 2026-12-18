@@ -161,13 +161,7 @@
   <div class="qn-link"><input id="qn-link" value="{{ link }}" readonly aria-label="Client link"><button type="button" class="btn btn-primary btn-small" data-copy="#qn-link">Copy link</button>
     <a class="btn btn-ghost btn-small" href="{{ link }}" target="_blank" rel="noopener">Open as the client sees it</a></div>
   <label class="ccf-f qn-msg"><span class="ccf-l">Message to send with it (edit freely)</span>
-    <textarea id="qn-msg" rows="6">Hi {{ c.name }} team,
-
-We're planning your next Google posts and blog articles, and the best ones come from things only you know. Could you answer a few questions for us? It takes about {{ ((live|length) * 1.1)|round|int }} minutes, saves as you go, and you can skip anything.
-
-{{ link }}
-
-If you have project photos, there's a spot to share a folder link at the end. Thank you!</textarea></label>
+    <textarea id="qn-msg" rows="7">{{ share_message }}</textarea></label>
   <button type="button" class="btn btn-ghost btn-small" data-copy="#qn-msg">Copy message</button>
   {% endif %}
   <dl class="qn-facts">
