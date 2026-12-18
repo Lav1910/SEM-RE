@@ -182,7 +182,7 @@ def headers(resp):
             # change 64: a route's own locked-down policy (images, SVG logos) is kept
             resp.headers["Content-Security-Policy"] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'") if same else CSP
         resp.headers["X-Robots-Tag"] = "noindex, nofollow"
-    if (g.get("user") or request.path.startswith("/c/")) and resp.mimetype == "text/html":
+    if (g.get("user") or request.path.startswith(("/c/", "/q/"))) and resp.mimetype == "text/html":  # change 108: /q/ client forms
         resp.headers["Cache-Control"] = "no-store"
     elif request.path.startswith("/static/") and request.args.get("v") and resp.status_code == 200:
         # change 34: versioned files (?v=) never change, so browsers and Vercel's network can keep them
