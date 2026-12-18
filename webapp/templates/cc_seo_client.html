@@ -1,0 +1,139 @@
+{% extends "cc_base.html" %}
+{% import "_cc.html" as m %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}">{% endblock %}
+{% block cc_title %}{{ c.name }} · SEO tasks{% endblock %}
+{% macro pill(status, color) -%}
+<span class="seo-pill" style="--c:{{ color if color and color|length <= 9 and color.startswith('#') else '#87909e' }}">{{ status or '—' }}</span>
+{%- endmacro %}
+{% macro row(t) -%}
+<div class="seo-row{{ ' closed' if t.status_type == 'closed' }}{{ ' late' if t.late }}" tabindex="0" data-task="{{ t.task_id }}" data-status="{{ (t.status or '')|lower }}"
+  data-who="{{ t.people|map(attribute='name')|join('|')|lower }}" data-due="{{ t.due or '' }}" data-closed="{{ '1' if t.status_type == 'closed' else '0' }}"
+  data-q="{{ (t.name ~ ' ' ~ (t.tags_j|join(' ')))|lower }}">
+  <span class="seo-dot" style="--c:{{ t.status_color if t.status_color and t.status_color|length <= 9 and t.status_color.startswith('#') else '#87909e' }}" aria-hidden="true"></span>
+  <span class="seo-name">{% if t.parent_name %}<span class="seo-parent">{{ t.parent_name }}</span>{% endif %}{{ t.name }}
+    {% for g in t.tags_j %}<span class="seo-tag">{{ g }}</span>{% endfor %}</span>
+  <span class="seo-people">{% for p in t.people %}<span class="seo-av" title="{{ p.name }}">{{ (p.name.split()[0][:1] ~ (p.name.split()[1][:1] if p.name.split()|length > 1 else ''))|upper if p.name else '?' }}</span>{% else %}<span class="seo-av none" title="Nobody assigned">–</span>{% endfor %}</span>
+  <span class="seo-date">{{ cc_fmt_ts(t.start) }}</span>
+  <span class="seo-date{{ ' bad' if t.late }}">{{ cc_fmt_ts(t.due) }}</span>
+  <span class="seo-prio p-{{ t.priority or 'none' }}" title="Priority: {{ t.priority or 'none' }}">{% if t.priority %}⚑{% endif %}</span>
+</div>
+{%- endmacro %}
+{% block cc_header %}{% set lg = L.get(c.id) %}
+<section class="card cc-headcard seo-head">
+  <span class="seo-logo big" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('cc_logo', cid=c.id, v=lg.v) }}" alt="{{ c.name }} logo"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
+  <div class="hc-main">
+    <span class="eyebrow-sm"><a href="{{ url_for('cc_seo') }}">SEO tasks</a> · {{ c.package or 'Package not set' }}</span>
+    <h1>{{ c.name }}</h1>
+    <p class="sub">{{ b.tasks|selectattr('status_type', 'ne', 'closed')|list|length }} open SEO tasks in {{ b.lists|selectattr('is_seo')|list|length }} lists{% if b.hidden %} · {{ b.hidden }} non-SEO tasks hidden{% endif %}</p>
+  </div>
+  <div class="hc-acts seo-acts">
+    {% if folder_url %}<a class="btn btn-ghost btn-small" href="{{ folder_url }}" target="_blank" rel="noopener">Open in ClickUp</a>{% endif %}
+    <span class="seo-sync" id="seo-sync" data-stale="{{ '1' if b.stale and c.clickup_folder and clickup_on else '0' }}" data-url="{{ url_for('cc_seo_refresh', cid=c.id) }}">Synced {{ fmt_ago(b.fetched_at) }}</span>
+    <button class="btn btn-ghost btn-small" type="button" id="seo-refresh" {{ 'disabled' if not c.clickup_folder or not clickup_on }}>Refresh</button>
+    <span class="seo-mode m-{{ S.write_mode }}" title="Whether changes made here are written to ClickUp">Write-back: {{ {'off': 'off', 'test': 'test list only', 'on': 'on'}[S.write_mode] }}</span>
+  </div>
+</section>
+{% endblock %}
+{% block cc %}
+<input type="hidden" id="seo-csrf" value="{{ session.csrf }}">
+<div id="seo-root" data-owner="{{ '1' if owner else '0' }}" data-task-url="{{ url_for('cc_seo_task', task_id='TASK') }}"
+  data-write-url="{{ url_for('cc_seo_task_write', task_id='TASK') }}" data-create-url="{{ url_for('cc_seo_create', list_id='LIST') }}"
+  data-toggle-url="{{ url_for('cc_seo_task_toggle', task_id='TASK') }}" data-writable="{{ writable_lists|join(',') }}">
+{% if not c.clickup_folder %}
+<div class="cc-banner amber">{{ m.icon('amber') }}<div><b>No ClickUp folder is linked to {{ c.name }}.</b> Link one on the <a href="{{ url_for('cc_client', cid=c.id) }}">client's Delivery page</a>, then come back.</div></div>
+{% elif not b.lists %}
+<div class="cc-banner note"><div><b>Reading {{ c.name }}'s ClickUp folder…</b> This takes a few seconds the first time.</div></div>
+{% endif %}
+
+<div class="seo-bar">
+  <span class="cc-seg" role="group" aria-label="View">
+    <button type="button" data-view="list" aria-pressed="true">List</button>
+    <button type="button" data-view="board" aria-pressed="false">Board</button>
+  </span>
+  <input type="search" id="seo-q" placeholder="Search tasks" aria-label="Search tasks">
+  <select id="seo-who" aria-label="Assignee"><option value="">Anyone</option>
+    {% for n in b.tasks|map(attribute='people')|sum(start=[])|map(attribute='name')|unique|sort %}{% if n %}<option value="{{ n|lower }}">{{ n }}</option>{% endif %}{% endfor %}
+    <option value="-">Nobody assigned</option></select>
+  <select id="seo-due" aria-label="Due"><option value="">Any due date</option><option value="late">Overdue</option><option value="week">Due in 7 days</option><option value="none">No due date</option></select>
+  <label class="seo-chk"><input type="checkbox" id="seo-closed"> Show closed</label>
+  <span class="seo-count" id="seo-count"></span>
+</div>
+
+<div id="seo-views" data-view="list">
+<div class="seo-listview">
+{% for l in b.lists if l.is_seo %}
+  {% set lt = b.tasks|selectattr('list_id', 'equalto', l.list_id)|list %}
+  <section class="card seo-list" data-list="{{ l.list_id }}">
+    <div class="seo-lhead">
+      <button type="button" class="seo-caret" aria-expanded="true" aria-label="Show or hide {{ l.name }}">▾</button>
+      <h2>{{ l.name }}</h2><span class="seo-n">{{ lt|selectattr('status_type', 'ne', 'closed')|list|length }} open</span>
+      {% if l.list_id in writable_lists %}<button type="button" class="link-btn seo-new" data-list="{{ l.list_id }}">+ New task</button>{% endif %}
+    </div>
+    <div class="seo-lbody">
+      <div class="seo-cols"><span></span><span>Task</span><span>Assignees</span><span>Start</span><span>Due</span><span></span></div>
+      {% set known = l.statuses_j|map(attribute='status')|map('lower')|list %}
+      {% for s in l.statuses_j %}{% set gt = lt|selectattr('status', 'equalto', s.status)|list %}{% if gt %}
+      <div class="seo-group" data-closedgroup="{{ '1' if s.type == 'closed' else '0' }}">
+        <div class="seo-ghead">{{ pill(s.status, s.color) }}<span class="seo-n">{{ gt|length }}</span></div>
+        {% for t in gt %}{{ row(t) }}{% endfor %}
+      </div>{% endif %}{% endfor %}
+      {% set other = lt|rejectattr('status', 'in', l.statuses_j|map(attribute='status')|list)|list %}
+      {% if other %}<div class="seo-group"><div class="seo-ghead">{{ pill('Other statuses', None) }}<span class="seo-n">{{ other|length }}</span></div>{% for t in other %}{{ row(t) }}{% endfor %}</div>{% endif %}
+      {% if not lt %}<p class="muted small seo-empty">No tasks in this list.</p>{% endif %}
+    </div>
+  </section>
+{% else %}
+  {% if b.lists %}<section class="card"><p class="muted">None of {{ c.name }}'s ClickUp lists count as SEO yet. Switch the right ones on below.</p></section>{% endif %}
+{% endfor %}
+</div>
+
+<div class="seo-boardview">
+  {% for s in b.statuses %}{% set ct = b.tasks|selectattr('status', 'equalto', s.status)|list %}
+  <div class="seo-col" data-closedgroup="{{ '1' if s.type == 'closed' else '0' }}">
+    <div class="seo-colhead">{{ pill(s.status, s.color) }}<span class="seo-n">{{ ct|length }}</span></div>
+    {% for t in ct %}
+    <div class="seo-card{{ ' late' if t.late }}" tabindex="0" data-task="{{ t.task_id }}" data-status="{{ (t.status or '')|lower }}" data-who="{{ t.people|map(attribute='name')|join('|')|lower }}"
+      data-due="{{ t.due or '' }}" data-closed="{{ '1' if t.status_type == 'closed' else '0' }}" data-q="{{ (t.name ~ ' ' ~ (t.tags_j|join(' ')))|lower }}">
+      <span class="seo-cl">{{ t.list_name }}</span>
+      <b>{{ t.name }}</b>
+      <span class="seo-cmeta"><span class="seo-date{{ ' bad' if t.late }}">{{ cc_fmt_ts(t.due) }}</span>
+        <span class="seo-people">{% for p in t.people %}<span class="seo-av" title="{{ p.name }}">{{ (p.name.split()[0][:1] ~ (p.name.split()[1][:1] if p.name.split()|length > 1 else ''))|upper if p.name else '?' }}</span>{% endfor %}</span></span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+</div>
+
+<section class="card seo-lists" id="lists">
+  <h2>Which lists count as SEO</h2>
+  <p class="small muted">Decided from each list's name unless set by hand. Lists named SEO, content, blog, GBP, local, technical, links, AEO or reporting count; website, ads, GHL, social, creative and similar don't. A task tagged "seo" in ClickUp always counts.</p>
+  <table class="cc-table">
+    <thead><tr><th scope="col">List</th><th scope="col">Counts as SEO</th><th scope="col">Why</th>{% if owner %}<th scope="col">Change</th>{% endif %}</tr></thead>
+    <tbody>{% for l in b.lists %}
+    <tr><td>{{ l.name }}</td>
+      <td>{% if l.is_seo %}<span class="tag green">SEO</span>{% else %}<span class="tag grey">Not SEO</span>{% endif %}</td>
+      <td class="small muted">{% if l.seo is not none %}Set by {{ l.seo_by }}{% elif l.auto is none %}Name doesn't say (left out){% else %}From the name{% endif %}</td>
+      {% if owner %}<td><form method="post" action="{{ url_for('cc_seo_list_toggle', list_id=l.list_id) }}" class="seo-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+        {% if not l.is_seo %}<button class="btn btn-ghost btn-small" name="seo" value="1">Count as SEO</button>{% else %}<button class="btn btn-ghost btn-small" name="seo" value="0">Leave out</button>{% endif %}
+        {% if l.seo is not none %}<button class="link-btn" name="seo" value="auto">Back to automatic</button>{% endif %}</form></td>{% endif %}
+    </tr>{% else %}<tr><td colspan="4" class="muted">No lists read yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+</div>
+
+<div class="seo-scrim" id="seo-scrim" hidden></div>
+<aside class="seo-drawer" id="seo-drawer" role="dialog" aria-modal="true" aria-labelledby="seo-dt" hidden tabindex="-1">
+  <div class="seo-dbody" id="seo-dbody"></div>
+</aside>
+<template id="seo-newtask">
+  <form class="seo-newform">
+    <input name="name" placeholder="Task name" required maxlength="300">
+    <input name="due" type="date" aria-label="Due date">
+    <button class="btn btn-primary btn-small" type="submit">Create in ClickUp</button>
+    <button class="link-btn" type="button" data-cancel>Cancel</button>
+    <span class="seo-err small"></span>
+  </form>
+</template>
+<script src="{{ url_for('static', filename='cc-seo.js') }}" defer></script>
+{% endblock %}

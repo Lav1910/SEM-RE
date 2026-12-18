@@ -98,7 +98,8 @@ def latest_audit():
 
 
 # change 50: machine endpoints for AI agents: bearer tokens, no cookies, no form CSRF (they never use a session)
-API_PATHS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/")
+API_PATHS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/",
+             "/delivery/clickup/webhook")  # change 101: ClickUp live updates (signed, no session)
 
 
 OLD_HOSTS = {h.strip().lower() for h in os.environ.get("HBM_OLD_HOSTS", "hbm-ai-visibility.vercel.app").split(",") if h.strip()}
