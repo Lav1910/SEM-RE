@@ -103,15 +103,24 @@ def _openai_text(prompt, system, S):
 
 
 def _openai_image(prompt, S, n=1, size="1536x1024"):
-    body = {"model": S["models"]["openai_image"], "prompt": prompt, "n": n, "size": size}
-    d = _post("https://api.openai.com/v1/images/generations", body, {"Authorization": "Bearer " + config.key("OPENAI_API_KEY")})
+    # change 115: compressed JPEG (about a tenth the size of the default PNG) so pages and WordPress uploads stay quick
+    body = {"model": S["models"]["openai_image"], "prompt": prompt, "n": n, "size": size, "output_format": "jpeg", "output_compression": 82}
+    hdr = {"Authorization": "Bearer " + config.key("OPENAI_API_KEY")}
+    try:
+        d = _post("https://api.openai.com/v1/images/generations", body, hdr)
+    except ProviderError as e:
+        if "output_" not in str(e):
+            raise
+        body.pop("output_format"), body.pop("output_compression")  # a model without those options: plain PNG
+        d = _post("https://api.openai.com/v1/images/generations", body, hdr)
+    body["mime"] = "image/jpeg" if "output_format" in body else "image/png"
     imgs = [base64.b64decode(x["b64_json"]) for x in d.get("data", []) if x.get("b64_json")]
     u = d.get("usage") or {}
     if u:
         cost, how = (u.get("input_tokens", 0) * S["prices"]["openai_image_in"] + u.get("output_tokens", 0) * S["prices"]["openai_image_out"]) / 1e6, "estimate from tokens"
     else:
         cost, how = len(imgs) * S["prices"]["openai_image_each"], "estimate per image"
-    return {"images": imgs, "model": body["model"], "tokens_in": u.get("input_tokens"), "tokens_out": u.get("output_tokens"),
+    return {"images": imgs, "mime": body["mime"], "model": body["model"], "tokens_in": u.get("input_tokens"), "tokens_out": u.get("output_tokens"),
             "cost": cost, "cost_how": how}
 
 
@@ -178,7 +187,7 @@ def run(job, prompt, client_id=None, item_id=None, by=None, system=None, provide
     S = settings()
     kind = JOB_KIND[job]
     if kind == "image" and not S["images"].get("enabled"):
-        raise NotConfigured("Image generation is switched off (creative team only)")
+        raise NotConfigured("AI images are switched off (an owner can switch them on in AI models and costs)")
     provider = provider or S["jobs"].get(job)
     if provider not in PROVIDERS or kind not in PROVIDERS[provider]["does"]:
         raise NotConfigured(f"{provider} can't do {kind}")
