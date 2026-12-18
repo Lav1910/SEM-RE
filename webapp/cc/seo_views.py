@@ -155,10 +155,19 @@ def _task_view(task_id):
         return None
     t = dict(t)
     people = {r["id"]: dict(r) for r in db.q("SELECT id, name, clickup_id FROM cc_people")}
-    t["people"] = [{"name": p.get("name"), "clickup_id": (people.get(p.get("id")) or {}).get("clickup_id")} for p in seo._json(t["assignees"], [])]
+    look = {str(m["id"]): m for m in seo.members()}
+    t["people"] = []
+    for p in seo._json(t["assignees"], []):
+        cu = (people.get(p.get("id")) or {}).get("clickup_id")
+        m = look.get(str(cu or "")) or {}
+        t["people"].append({"name": p.get("name") or m.get("name"), "clickup_id": cu, "initials": m.get("initials") or "", "color": m.get("color") or ""})
     t["tags"] = seo._json(t["tags"], [])
+    par = db.q("SELECT name FROM cc_tasks WHERE task_id=?", (t["parent"],), one=True) if t["parent"] else None
+    t["parent_name"] = par["name"] if par else None
+    t["type"] = seo.task_type(t["name"], t["parent_name"], t["list_name"], t["tags"])
+    t["type_label"] = seo.TYPE_LABELS[t["type"]]
     return {k: t[k] for k in ("task_id", "name", "list_name", "list_id", "status", "status_type", "status_color", "due", "start",
-                              "priority", "url", "people", "tags")}
+                              "priority", "url", "people", "tags", "parent_name", "type", "type_label", "date_updated")}
 
 
 @app.route("/delivery/seo/task/<task_id>/write", methods=["POST"])
@@ -175,6 +184,8 @@ def cc_seo_task_write(task_id):
             seo.set_date(task_id, what, f.get("value") or "", g.user["email"])
         elif what in ("assignee_add", "assignee_remove"):
             seo.set_assignee(task_id, f.get("value"), what == "assignee_add", g.user["email"])
+        elif what == "priority":
+            seo.set_priority(task_id, f.get("value"), g.user["email"])
         elif what == "comment":
             seo.comment(task_id, f.get("value"), g.user["email"], g.user["name"] or g.user["email"])
         else:

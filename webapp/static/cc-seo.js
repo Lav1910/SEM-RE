@@ -117,25 +117,192 @@
     });
   });
 
-  // ---------------------------------------------------------------- task drawer
-  var changed = false, lastFocus = null;
+  // ---------------------------------------------------------------- task panel (change 104: laid out like ClickUp's task view)
+  var changed = false, lastFocus = null, current = null, popover = null;
+  var PRIORITY = [{ key: 'urgent', label: 'Urgent', color: '#E5484D' }, { key: 'high', label: 'High', color: '#F2A93B' },
+                  { key: 'normal', label: 'Normal', color: '#4C8DF6' }, { key: 'low', label: 'Low', color: '#8D99A0' }];
+  var PREFIX = /^Posted from Keystone by ([^:\n]+):\s*\n+/;
+  var safeColor = function (c, d) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : d; };
+  function inkOn(hex) {  // dark text on light colours (ClickUp has some very pale statuses and avatars), white otherwise
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var n = parseInt(h.slice(0, 6), 16); if (isNaN(n)) return '#fff';
+    var lin = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    var L = 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255);
+    return L > 0.42 ? '#16302F' : '#fff';
+  }
+  function initials(name) { var w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase(); }
+  function avatar(name, color, ini, size) {
+    var c = safeColor(color, '#0A686A');
+    return el('span', { class: 'sd-av' + (size ? ' ' + size : ''), title: name || '', style: '--av:' + c + ';--avt:' + inkOn(c), text: ini || initials(name) });
+  }
+  function ago(ts) {
+    if (!ts) return '';
+    var s = Date.now() / 1000 - ts;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 7 * 86400) return Math.floor(s / 86400) + ' d ago';
+    return fmt(ts);
+  }
+  function icon(path) {  // small stroke icons for the property labels
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'sd-ico');
+    path.split('|').forEach(function (d) {
+      var pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', d); svg.appendChild(pa);
+    });
+    return svg;
+  }
+  var ICONS = {
+    status: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18|M8.5 12.5l2.3 2.3 4.7-5',
+    people: 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7|M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5|M16 4.3a3.5 3.5 0 0 1 0 6.4|M18 14.8c1.9.7 3.1 2.4 3.5 5.2',
+    dates: 'M4 6.5h16v13.5H4z|M4 10.5h16|M8.5 3.5v5|M15.5 3.5v5',
+    priority: 'M5.5 21V4|M5.5 4.5h11.5l-2.5 4 2.5 4H5.5',
+    type: 'M4 4h7v7H4z|M13 4h7v7h-7z|M4 13h7v7H4z|M13 13h7v7h-7z',
+    tags: 'M3.5 12.2V4h8.2l8.8 8.8-8.2 8.2z|M8 8.5h.01',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1|M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+    out: 'M14 4h6v6|M20 4l-9 9|M18 14v6H4V6h6',
+    up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', more: 'M5 12h.01|M12 12h.01|M19 12h.01', close: 'M6 6l12 12|M18 6L6 18',
+    check: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14|M5 12h14', send: 'M4 12l16-8-6 16-2.5-6.5z'
+  };
+  function iconBtn(name, label, onClick, cls) {
+    var b = el('button', { type: 'button', class: 'sd-ib' + (cls ? ' ' + cls : ''), 'aria-label': label, title: label }, [icon(ICONS[name])]);
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // a small menu that opens under a control: [{label, value, color?, avatar?, checked?, hint?}], with optional search
+  function menu(anchor, items, onPick, opts) {
+    closeMenu();
+    opts = opts || {};
+    var box = el('div', { class: 'sd-menu', role: 'listbox' });
+    var search = opts.search ? el('input', { type: 'search', class: 'sd-msearch', placeholder: opts.search, 'aria-label': opts.search }) : null;
+    var list = el('div', { class: 'sd-mlist' });
+    if (search) box.appendChild(search);
+    if (opts.title) box.appendChild(el('div', { class: 'sd-mtitle', text: opts.title }));
+    box.appendChild(list);
+    function draw() {
+      list.textContent = '';
+      var q = search ? search.value.trim().toLowerCase() : '';
+      var shown = items.filter(function (it) { return !q || it.label.toLowerCase().indexOf(q) >= 0; });
+      shown.forEach(function (it) {
+        var b = el('button', { type: 'button', class: 'sd-mitem' + (it.checked ? ' on' : ''), role: 'option', 'aria-selected': it.checked ? 'true' : 'false' });
+        if (it.avatar) b.appendChild(it.avatar);
+        else if (it.color) b.appendChild(el('span', { class: 'sd-dot', style: '--c:' + it.color }));
+        b.appendChild(el('span', { class: 'sd-mlabel', text: it.label }));
+        if (it.hint) b.appendChild(el('span', { class: 'sd-mhint', text: it.hint }));
+        if (it.checked) b.appendChild(icon(ICONS.check));
+        b.addEventListener('click', function () { closeMenu(); onPick(it); });
+        list.appendChild(b);
+      });
+      if (!shown.length) list.appendChild(el('div', { class: 'sd-mempty', text: 'No matches' }));
+    }
+    draw();
+    if (search) search.addEventListener('input', draw);
+    box.addEventListener('keydown', function (e) {
+      var all = $$('.sd-mitem', list), i = all.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (all[i + 1] || all[0] || {}).focus && (all[i + 1] || all[0]).focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); if (i > 0) all[i - 1].focus(); else if (search) search.focus(); }
+      if (e.key === 'Enter' && document.activeElement === search && all[0]) { e.preventDefault(); all[0].click(); }
+    });
+    drawer.appendChild(box);
+    var a = anchor.getBoundingClientRect(), d = drawer.getBoundingClientRect();
+    var top = a.bottom - d.top + drawer.scrollTop + 6, left = Math.min(a.left - d.left, d.width - 280);
+    box.style.top = top + 'px'; box.style.left = Math.max(12, left) + 'px';
+    if (a.bottom + box.offsetHeight + 12 > window.innerHeight) box.style.top = Math.max(8, a.top - d.top + drawer.scrollTop - box.offsetHeight - 6) + 'px';
+    popover = { box: box, anchor: anchor };
+    anchor.setAttribute('aria-expanded', 'true');
+    (search || $('.sd-mitem', list) || box).focus();
+  }
+  function closeMenu() {
+    if (!popover) return;
+    popover.anchor.setAttribute('aria-expanded', 'false');
+    popover.box.remove(); popover = null;
+  }
+  document.addEventListener('mousedown', function (e) { if (popover && !popover.box.contains(e.target) && !popover.anchor.contains(e.target)) closeMenu(); });
+
+  // ClickUp descriptions are markdown: headings, lists, bold/italic, code and links, built as elements (never as HTML)
+  function inline(parent, text) {
+    var rx = /(\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])|\[@?([^\]]+)\]\(#user_mention#\d+\)|\[([^\]]+)\]\([^)]*\))/g;
+    var last = 0, m;
+    while ((m = rx.exec(text))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m[2] || m[3]) parent.appendChild(el('strong', { text: m[2] || m[3] }));
+      else if (m[4] || m[5]) parent.appendChild(el('em', { text: m[4] || m[5] }));
+      else if (m[6]) parent.appendChild(el('code', { text: m[6] }));
+      else if (m[7]) parent.appendChild(el('a', { href: m[8], target: '_blank', rel: 'noopener noreferrer', text: m[7] }));
+      else if (m[9]) parent.appendChild(el('a', { href: m[9], target: '_blank', rel: 'noopener noreferrer', text: m[9] }));
+      else if (m[10]) parent.appendChild(el('span', { class: 'sd-mention', text: '@' + m[10] }));  // a ClickUp @mention
+      else if (m[11]) parent.appendChild(document.createTextNode(m[11]));  // any other link kind: just its words
+      last = rx.lastIndex;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+    return parent;
+  }
+  function markdown(src) {
+    var out = el('div', { class: 'sd-md' }), lines = String(src || '').replace(/\r/g, '').split('\n'), list = null, para = [];
+    function flush() { if (para.length) { out.appendChild(inline(el('p'), para.join(' '))); para = []; } }
+    lines.forEach(function (ln) {
+      var h = ln.match(/^(#{1,6})\s+(.*)$/), li = ln.match(/^\s*([-*+]|\d+[.)])\s+(\[( |x|X)\]\s+)?(.*)$/);
+      if (h) { flush(); list = null; out.appendChild(inline(el(h[1].length <= 2 ? 'h4' : 'h5'), h[2])); return; }
+      if (li) {
+        flush();
+        var tag = /\d/.test(li[1]) ? 'ol' : 'ul';
+        if (!list || list.tagName.toLowerCase() !== tag) { list = el(tag); out.appendChild(list); }
+        var item = el('li');
+        if (li[2]) item.appendChild(el('span', { class: 'sd-box' + (li[3].trim() ? ' on' : ''), text: li[3].trim() ? '✓' : '' }));
+        list.appendChild(inline(item, li[4]));
+        return;
+      }
+      if (/^\s*(---|\*\*\*)\s*$/.test(ln)) { flush(); list = null; out.appendChild(el('hr')); return; }
+      if (!ln.trim()) { flush(); list = null; return; }
+      list = null; para.push(ln.trim());
+    });
+    flush();
+    return out;
+  }
+
   function close() {
-    drawer.hidden = true; scrim.hidden = true; document.body.style.overflow = '';
+    closeMenu();
+    drawer.hidden = true; scrim.hidden = true; document.body.style.overflow = ''; current = null;
     if (changed) { location.reload(); return; }
     if (lastFocus) lastFocus.focus();
   }
   scrim.addEventListener('click', close);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !drawer.hidden) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (drawer.hidden) return;
+    if (e.key === 'Escape') { if (popover) { closeMenu(); popover = null; } else close(); return; }
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    if (!typing && (e.key === 'ArrowDown' || e.key === 'j')) { e.preventDefault(); step(1); }
+    if (!typing && (e.key === 'ArrowUp' || e.key === 'k')) { e.preventDefault(); step(-1); }
+  });
+  function visibleTasks() {  // the tasks in the order they're shown in the current view and filters
+    var sel = views.dataset.view === 'board' ? '.seo-boardview .seo-card' : '.seo-listview .seo-row';
+    return $$(sel).filter(function (r) { return !r.hidden && r.offsetParent !== null; });
+  }
+  function step(d) {
+    if (!current) return;
+    var all = visibleTasks(), i = all.findIndex(function (r) { return r.dataset.task === current; });
+    var next = all[i + d];
+    if (next) { next.scrollIntoView({ block: 'nearest' }); open(next.dataset.task, next); }
+  }
   function open(taskId, from) {
-    lastFocus = from; changed = false;
+    lastFocus = from; current = taskId; closeMenu();
     drawer.hidden = false; scrim.hidden = false; document.body.style.overflow = 'hidden';
     dbody.textContent = '';
-    for (var i = 0; i < 6; i++) dbody.appendChild(el('div', { class: 'seo-skel', style: 'width:' + (40 + i * 9) + '%' }));
+    var sk = el('div', { class: 'sd-skel' });
+    [60, 90, 40, 75, 55, 85].forEach(function (w) { sk.appendChild(el('div', { class: 'seo-skel', style: 'width:' + w + '%' })); });
+    dbody.appendChild(sk);
     drawer.focus();
     fetch(root.dataset.taskUrl.replace('TASK', encodeURIComponent(taskId)), { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Could not load'); render(j); })
-      .catch(function (e) { dbody.textContent = ''; dbody.appendChild(el('p', { class: 'seo-msg bad', text: 'Couldn\'t load the task from ClickUp: ' + e.message })); dbody.appendChild(el('button', { class: 'btn btn-ghost btn-small', text: 'Close', type: 'button' })).addEventListener('click', close); });
+      .then(function (j) { if (current !== taskId) return; if (!j.ok) throw new Error(j.error || 'Could not load'); render(j); })
+      .catch(function (e) {
+        if (current !== taskId) return;
+        dbody.textContent = '';
+        var b = el('button', { class: 'btn btn-ghost btn-small', text: 'Close', type: 'button' }); b.addEventListener('click', close);
+        dbody.appendChild(el('div', { class: 'sd-fail' }, [el('p', { class: 'seo-msg bad', text: 'Couldn\'t load the task from ClickUp: ' + e.message }), b]));
+      });
   }
   $$('.seo-row, .seo-card').forEach(function (r) {
     r.addEventListener('click', function () { open(r.dataset.task, r); });
@@ -144,90 +311,197 @@
 
   function render(j) {
     var t = j.task, canWrite = owner && writable.indexOf(String(t.list_id)) >= 0;
+    var statuses = j.statuses || [];
+    var cur = statuses.filter(function (s) { return (s.status || '').toLowerCase() === (t.status || '').toLowerCase(); })[0] || {};
+    var scolor = safeColor(cur.color || t.status_color, '#87909E');
+    closeMenu();
     dbody.textContent = '';
-    var msg = el('p', { class: 'seo-msg', role: 'status' });
-    function say(text, ok) { msg.textContent = text; msg.className = 'seo-msg ' + (ok ? 'ok' : 'bad'); }
-    function change(what, value) {
+
+    var toast = el('div', { class: 'sd-toast', role: 'status', 'aria-live': 'polite' });
+    var toastTimer = null;
+    function say(text, ok) {
+      toast.textContent = text; toast.className = 'sd-toast show ' + (ok ? 'ok' : 'bad');
+      clearTimeout(toastTimer); if (ok) toastTimer = setTimeout(function () { toast.className = 'sd-toast'; }, 2200);
+    }
+    function change(what, value, okText) {
       say('Saving to ClickUp…', true);
       return post(root.dataset.writeUrl.replace('TASK', encodeURIComponent(t.task_id)), { what: what, value: value }).then(function (r) {
-        if (!r.ok) { say(r.error, false); return r; }
-        changed = true; say('Saved in ClickUp.', true);
-        if (r.task) { j.task = r.task; t = r.task; }
+        if (!r.ok) { say(r.error || 'That didn\'t save.', false); return r; }
+        changed = true;
+        if (r.task) j.task = r.task;
         if (r.comments) j.comments = r.comments;
-        render(j); return r;
+        render(j);
+        var nt = $('.sd-toast', dbody); if (nt) { nt.textContent = okText || 'Saved in ClickUp'; nt.className = 'sd-toast show ok'; setTimeout(function () { nt.className = 'sd-toast'; }, 2200); }
+        return r;
       });
     }
-    var x = el('button', { class: 'seo-x', type: 'button', 'aria-label': 'Close', text: '×' }); x.addEventListener('click', close);
-    var head = el('div', { class: 'seo-dtop' }, [el('div', {}, [el('span', { class: 'seo-cl', text: t.list_name || '' }), el('h2', { id: 'seo-dt', text: t.name })]), x]);
-    dbody.appendChild(head);
-    var links = el('p', { class: 'small' });
-    if (t.url) links.appendChild(el('a', { href: t.url, target: '_blank', rel: 'noopener', text: 'Open in ClickUp' }));
-    dbody.appendChild(links);
-    if (!canWrite) dbody.appendChild(el('p', { class: 'small muted', text: owner ? 'Write-back isn\'t switched on for this list, so this task is read-only here.' : 'You can view this task. Only Delivery owners can change it.' }));
-    dbody.appendChild(msg);
 
-    var dl = el('dl', { class: 'seo-fields' });
-    function row(label, node) { dl.appendChild(el('dt', { text: label })); var dd = el('dd'); dd.appendChild(node); dl.appendChild(dd); return dd; }
-    // status
-    if (canWrite && j.statuses && j.statuses.length) {
-      var sel = el('select', { 'aria-label': 'Status' });
-      j.statuses.forEach(function (s) { var o = el('option', { value: s.status, text: s.status }); if ((s.status || '').toLowerCase() === (t.status || '').toLowerCase()) o.selected = true; sel.appendChild(o); });
-      sel.addEventListener('change', function () { change('status', sel.value); });
-      row('Status', sel);
-    } else row('Status', el('span', { class: 'seo-pill', style: '--c:' + (/^#[0-9a-f]{3,8}$/i.test(t.status_color || '') ? t.status_color : '#87909e'), text: t.status || '—' }));
-    // assignees
-    var people = el('span');
-    (t.people || []).forEach(function (p) {
-      var chip = el('span', { class: 'seo-chip' }, [el('span', { text: p.name || '?' })]);
-      if (canWrite && p.clickup_id) { var rm = el('button', { type: 'button', 'aria-label': 'Remove ' + p.name, text: '×' }); rm.addEventListener('click', function () { change('assignee_remove', p.clickup_id); }); chip.appendChild(rm); }
-      people.appendChild(chip);
-    });
-    if (!(t.people || []).length) people.appendChild(el('span', { class: 'muted', text: 'Nobody' }));
-    var pdd = row('Assignees', people);
-    if (canWrite && j.members && j.members.length) {
-      var add = el('select', { 'aria-label': 'Add an assignee' }); add.appendChild(el('option', { value: '', text: '+ Add' }));
-      var have = (t.people || []).map(function (p) { return String(p.clickup_id); });
-      j.members.filter(function (m) { return have.indexOf(String(m.id)) < 0; }).forEach(function (m) { add.appendChild(el('option', { value: m.id, text: m.name })); });
-      add.addEventListener('change', function () { if (add.value) change('assignee_add', add.value); });
-      pdd.appendChild(add);
+    // top bar: where the task lives, moving between tasks, links, more, close
+    var crumbs = el('div', { class: 'sd-crumbs' }, [el('span', { class: 'sd-dot sq', style: '--c:' + scolor }), el('span', { text: t.list_name || 'ClickUp' })]);
+    if (t.parent_name) { crumbs.appendChild(el('span', { class: 'sd-sep', text: '›' })); crumbs.appendChild(el('span', { class: 'sd-crumb-parent', text: t.parent_name })); }
+    var all = visibleTasks(), idx = all.findIndex(function (r) { return r.dataset.task === t.task_id; });
+    var prev = iconBtn('up', 'Previous task (↑)', function () { step(-1); }), next = iconBtn('down', 'Next task (↓)', function () { step(1); });
+    prev.disabled = idx <= 0; next.disabled = idx < 0 || idx >= all.length - 1;
+    var acts = el('div', { class: 'sd-acts' }, [prev, next, el('span', { class: 'sd-vsep' })]);
+    if (t.url) {
+      acts.appendChild(iconBtn('link', 'Copy ClickUp link', function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(t.url) : Promise.reject()).then(function () { say('Link copied', true); }, function () { say(t.url, true); });
+      }));
+      var out = el('a', { class: 'sd-ib', href: t.url, target: '_blank', rel: 'noopener', 'aria-label': 'Open in ClickUp', title: 'Open in ClickUp' }, [icon(ICONS.out)]);
+      acts.appendChild(out);
     }
-    // dates
-    ['start', 'due'].forEach(function (w) {
-      if (canWrite) {
-        var inp = el('input', { type: 'date', value: isoDate(t[w]), 'aria-label': w === 'due' ? 'Due date' : 'Start date' });
-        inp.addEventListener('change', function () { change(w, inp.value); });
-        row(w === 'due' ? 'Due date' : 'Start date', inp);
-      } else row(w === 'due' ? 'Due date' : 'Start date', el('span', { text: fmt(t[w]) }));
-    });
-    row('Priority', el('span', { text: j.priority || t.priority || 'None' }));
-    if ((t.tags || []).length) row('Tags', el('span', { text: t.tags.join(', ') }));
-    dbody.appendChild(dl);
-
-    if (j.description) { dbody.appendChild(el('h3', { text: 'Description' })); dbody.appendChild(el('div', { class: 'seo-desc', text: j.description })); }
-
-    dbody.appendChild(el('h3', { text: 'Comments' }));
-    if (canWrite) {
-      var form = el('form', { class: 'seo-cform' }, [el('textarea', { name: 'c', placeholder: 'Write a comment. It\'s posted in ClickUp as "Posted from Keystone by" you.', 'aria-label': 'Comment' })]);
-      var send = el('button', { class: 'btn btn-primary btn-small', type: 'submit', text: 'Post to ClickUp' }); form.appendChild(send);
-      form.addEventListener('submit', function (e) {
-        e.preventDefault(); var v = form.c.value.trim(); if (!v) return;
-        send.disabled = true; change('comment', v).then(function (r) { send.disabled = false; });
-      });
-      dbody.appendChild(form);
-    }
-    var ul = el('ul', { class: 'seo-comments' });
-    (j.comments || []).forEach(function (c) {
-      ul.appendChild(el('li', {}, [el('span', { class: 'who', text: c.who }), el('span', { class: 'when', text: c.at ? new Date(c.at * 1000).toLocaleString() : '' }), el('p', { text: c.text })]));
-    });
-    if (!(j.comments || []).length) ul.appendChild(el('li', { class: 'muted', text: 'No comments yet.' }));
-    dbody.appendChild(ul);
-
     if (owner) {
-      var leave = el('button', { class: 'link-btn', type: 'button', text: 'This isn\'t SEO work: hide it here' });
-      leave.addEventListener('click', function () {
-        post(root.dataset.toggleUrl.replace('TASK', encodeURIComponent(t.task_id)), { seo: '0', ajax: '1' }).then(function (r) { if (r.ok) { changed = true; close(); } else say(r.error, false); });
+      var more = iconBtn('more', 'More', null);
+      more.setAttribute('aria-haspopup', 'listbox');
+      more.addEventListener('click', function () {
+        menu(more, [{ label: 'Hide here: this isn\'t SEO work', value: 'hide' }], function () {
+          post(root.dataset.toggleUrl.replace('TASK', encodeURIComponent(t.task_id)), { seo: '0', ajax: '1' }).then(function (r) { if (r.ok) { changed = true; close(); } else say(r.error, false); });
+        });
       });
-      dbody.appendChild(el('p', { class: 'small' }, [leave]));
+      acts.appendChild(more);
     }
+    acts.appendChild(iconBtn('close', 'Close (Esc)', close, 'sd-close'));
+    dbody.appendChild(el('header', { class: 'sd-top' }, [crumbs, acts]));
+
+    var main = el('section', { class: 'sd-main' });
+    var side = el('aside', { class: 'sd-activity', 'aria-label': 'Activity' });
+    dbody.appendChild(el('div', { class: 'sd-cols' }, [main, side]));
+
+    main.appendChild(el('div', { class: 'sd-type' }, [el('span', { class: 'seo-kind k-' + (t.type || 'general'), text: t.type_label || 'SEO' }),
+      el('span', { class: 'sd-updated', text: t.date_updated ? 'Updated ' + ago(t.date_updated) : '' })]));
+    main.appendChild(el('h2', { id: 'seo-dt', class: 'sd-title', text: t.name }));
+    if (!canWrite) main.appendChild(el('p', { class: 'sd-note', text: owner ? 'Write-back isn\'t switched on for this list, so this task is read-only here.' : 'You can view this task. Only Delivery owners can change it.' }));
+
+    // properties, two columns like ClickUp
+    var grid = el('div', { class: 'sd-props' });
+    function prop(name, label, valueNode) {
+      grid.appendChild(el('div', { class: 'sd-prop' }, [el('div', { class: 'sd-plabel' }, [icon(ICONS[name]), el('span', { text: label })]), el('div', { class: 'sd-pval' }, [valueNode])]));
+    }
+    // status: a coloured button, plus a tick that completes the task
+    var sWrap = el('div', { class: 'sd-status' });
+    var sBtn = el('button', { type: 'button', class: 'sd-spill', style: '--c:' + scolor + ';--ct:' + inkOn(scolor), 'aria-haspopup': 'listbox', 'aria-label': 'Status: ' + (t.status || 'none') }, [el('span', { text: (t.status || '—').toUpperCase() })]);
+    if (canWrite && statuses.length) {
+      sBtn.appendChild(icon('M9 6l6 6-6 6'));
+      sBtn.addEventListener('click', function () {
+        var groups = { open: 'Not started', custom: 'Active', done: 'Done', closed: 'Closed' };
+        menu(sBtn, statuses.map(function (s) {
+          return { label: (s.status || '').toUpperCase(), value: s.status, color: safeColor(s.color, '#87909E'), hint: groups[s.type] || '',
+                   checked: (s.status || '').toLowerCase() === (t.status || '').toLowerCase() };
+        }), function (it) { if (!it.checked) change('status', it.value, 'Status changed in ClickUp'); }, { search: 'Search statuses' });
+      });
+    } else sBtn.disabled = true;
+    sWrap.appendChild(sBtn);
+    var closedS = statuses.filter(function (s) { return s.type === 'closed'; })[0] || statuses.filter(function (s) { return s.type === 'done'; })[0];
+    if (canWrite && closedS && t.status_type !== 'closed') {
+      var done = el('button', { type: 'button', class: 'sd-done', title: 'Mark complete (' + closedS.status + ')', 'aria-label': 'Mark complete' }, [icon(ICONS.check)]);
+      done.addEventListener('click', function () { change('status', closedS.status, 'Marked complete in ClickUp'); });
+      sWrap.appendChild(done);
+    }
+    prop('status', 'Status', sWrap);
+
+    // assignees: overlapping avatars; the picker adds and removes
+    var who = el('div', { class: 'sd-people' });
+    (t.people || []).forEach(function (p) {
+      var chip = el('span', { class: 'sd-person' }, [avatar(p.name, p.color, p.initials), el('span', { class: 'sd-pname', text: p.name || '?' })]);
+      if (canWrite && p.clickup_id) {
+        var rm = el('button', { type: 'button', class: 'sd-rm', 'aria-label': 'Remove ' + p.name, title: 'Remove' }, [icon(ICONS.close)]);
+        rm.addEventListener('click', function () { change('assignee_remove', p.clickup_id, (p.name || 'Assignee') + ' removed'); });
+        chip.appendChild(rm);
+      }
+      who.appendChild(chip);
+    });
+    if (!(t.people || []).length) who.appendChild(el('span', { class: 'sd-empty', text: 'Empty' }));
+    if (canWrite && (j.members || []).length) {
+      var addP = el('button', { type: 'button', class: 'sd-add', 'aria-label': 'Add or remove assignees', title: 'Assignees', 'aria-haspopup': 'listbox' }, [icon(ICONS.plus)]);
+      addP.addEventListener('click', function () {
+        var have = (t.people || []).map(function (p) { return String(p.clickup_id); });
+        var ms = j.members.slice().sort(function (a, b) {
+          var ah = have.indexOf(String(a.id)) >= 0, bh = have.indexOf(String(b.id)) >= 0;
+          return ah !== bh ? (ah ? -1 : 1) : a.name.localeCompare(b.name);
+        });
+        menu(addP, ms.map(function (m) {
+          return { label: m.name, value: m.id, checked: have.indexOf(String(m.id)) >= 0, avatar: avatar(m.name, m.color, m.initials, 'sm') };
+        }), function (it) { change(it.checked ? 'assignee_remove' : 'assignee_add', it.value, it.label + (it.checked ? ' removed' : ' assigned')); },
+        { search: 'Search people', title: 'Assignees' });
+      });
+      who.appendChild(addP);
+    }
+    prop('people', 'Assignees', who);
+
+    // dates: Start → Due, each opens the date picker; × clears
+    var dates = el('div', { class: 'sd-dates' });
+    function dateCtl(which, label) {
+      var v = t[which], late = which === 'due' && v && v < Date.now() / 1000 && t.status_type !== 'closed';
+      var wrap = el('span', { class: 'sd-date' + (v ? '' : ' empty') + (late ? ' late' : '') });
+      var btn = el('button', { type: 'button', class: 'sd-dbtn', 'aria-label': label + ': ' + (v ? fmt(v) : 'none') }, [el('span', { text: v ? fmt(v) : label })]);
+      wrap.appendChild(btn);
+      if (canWrite) {
+        var inp = el('input', { type: 'date', class: 'sd-dinput', value: isoDate(v), tabindex: '-1', 'aria-hidden': 'true' });
+        inp.addEventListener('change', function () { if (inp.value) change(which, inp.value, label + ' changed in ClickUp'); });
+        btn.addEventListener('click', function () { try { inp.showPicker(); } catch (e) { inp.focus(); inp.click(); } });
+        wrap.appendChild(inp);
+        if (v) {
+          var clr = el('button', { type: 'button', class: 'sd-rm', 'aria-label': 'Clear ' + label.toLowerCase(), title: 'Clear' }, [icon(ICONS.close)]);
+          clr.addEventListener('click', function () { change(which, '', label + ' cleared in ClickUp'); });
+          wrap.appendChild(clr);
+        }
+      } else btn.disabled = true;
+      return wrap;
+    }
+    dates.appendChild(dateCtl('start', 'Start date'));
+    dates.appendChild(el('span', { class: 'sd-arrow', text: '→' }));
+    dates.appendChild(dateCtl('due', 'Due date'));
+    prop('dates', 'Dates', dates);
+
+    // priority: ClickUp's four flags
+    var pr = (t.priority || j.priority || '').toLowerCase(), pinfo = PRIORITY.filter(function (p) { return p.key === pr; })[0];
+    var pBtn = el('button', { type: 'button', class: 'sd-prio' + (pinfo ? '' : ' empty'), style: '--c:' + (pinfo ? pinfo.color : '#8D99A0'), 'aria-haspopup': 'listbox' },
+      pinfo ? [icon(ICONS.priority), el('span', { text: pinfo.label })] : [el('span', { text: 'Empty' })]);
+    if (canWrite) {
+      pBtn.addEventListener('click', function () {
+        menu(pBtn, PRIORITY.map(function (p) { return { label: p.label, value: p.key, color: p.color, checked: p.key === pr }; })
+          .concat(pinfo ? [{ label: 'Clear', value: '' }] : []), function (it) { if (!it.checked) change('priority', it.value, 'Priority changed in ClickUp'); });
+      });
+    } else pBtn.disabled = true;
+    prop('priority', 'Priority', pBtn);
+    prop('type', 'Type', el('span', { class: 'seo-kind k-' + (t.type || 'general'), text: t.type_label || 'General SEO' }));
+    var tags = el('div', { class: 'sd-tags' });
+    (t.tags || []).forEach(function (g) { tags.appendChild(el('span', { class: 'sd-tag', text: g })); });
+    if (!(t.tags || []).length) tags.appendChild(el('span', { class: 'sd-empty', text: 'Empty' }));
+    prop('tags', 'Tags', tags);
+    main.appendChild(grid);
+
+    main.appendChild(el('h3', { class: 'sd-h', text: 'Description' }));
+    main.appendChild(j.description ? el('div', { class: 'sd-desc' }, [markdown(j.description)]) : el('p', { class: 'sd-empty', text: 'No description in ClickUp.' }));
+
+    // activity: comments oldest first, the box at the bottom
+    side.appendChild(el('div', { class: 'sd-ahead' }, [el('h3', { class: 'sd-h', text: 'Activity' }), el('span', { class: 'sd-count', text: (j.comments || []).length ? String(j.comments.length) : '' })]));
+    var feed = el('ol', { class: 'sd-feed' });
+    (j.comments || []).slice().reverse().forEach(function (c) {
+      var text = c.text || '', via = text.match(PREFIX), name = via ? via[1] : c.who;
+      if (via) text = text.slice(via[0].length);
+      var head = el('div', { class: 'sd-chead' }, [el('b', { text: name })]);
+      if (via) head.appendChild(el('span', { class: 'sd-via', text: 'via Keystone' }));
+      head.appendChild(el('time', { text: ago(c.at), title: c.at ? new Date(c.at * 1000).toLocaleString() : '' }));
+      feed.appendChild(el('li', { class: 'sd-comment' }, [avatar(name, via ? '#0A686A' : c.color, via ? '' : c.initials), el('div', { class: 'sd-cbody' }, [head, el('div', { class: 'sd-ctext' }, [markdown(text)])])]));
+    });
+    if (!(j.comments || []).length) feed.appendChild(el('li', { class: 'sd-none', text: 'No comments yet.' }));
+    side.appendChild(feed);
+    if (canWrite) {
+      var ta = el('textarea', { rows: '1', placeholder: 'Write a comment…', 'aria-label': 'Comment' });
+      var send = el('button', { type: 'submit', class: 'btn btn-primary btn-small sd-send', disabled: 'disabled' }, [el('span', { text: 'Comment' })]);
+      var form = el('form', { class: 'sd-compose' }, [ta, el('div', { class: 'sd-cfoot' }, [el('span', { class: 'sd-hint', text: 'Posts to ClickUp as you, via Keystone · ⌘/Ctrl + Enter' }), send])]);
+      function grow() { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 220) + 'px'; send.disabled = !ta.value.trim(); }
+      ta.addEventListener('input', grow);
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); } });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault(); var v = ta.value.trim(); if (!v) return;
+        send.disabled = true; ta.disabled = true;
+        change('comment', v, 'Comment posted to ClickUp').then(function (r) { if (!r.ok) { ta.disabled = false; send.disabled = false; } });
+      });
+      side.appendChild(form);
+    }
+    dbody.appendChild(toast);
+    feed.scrollTop = feed.scrollHeight;
   }
 })();
