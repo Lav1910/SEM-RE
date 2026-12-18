@@ -206,6 +206,27 @@ CREATE TABLE IF NOT EXISTS cc_clickup_writes (
   ok INTEGER NOT NULL, error TEXT, at {real} NOT NULL
 );
 CREATE INDEX IF NOT EXISTS cc_clickup_writes_task ON cc_clickup_writes(task_id);
+CREATE TABLE IF NOT EXISTS qn_forms (
+  id {pk}, client_id INTEGER NOT NULL, token TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'inputs', inputs TEXT, error TEXT,
+  cost {real} NOT NULL DEFAULT 0, estimate {real}, theme TEXT, created_by TEXT, created_at {real} NOT NULL, started_at {real},
+  drafted_at {real}, published_by TEXT, published_at {real}, expires_at {real}, closed_at {real}, lease_until {real},
+  attempts INTEGER NOT NULL DEFAULT 0, updated_at {real}
+);
+CREATE INDEX IF NOT EXISTS qn_forms_client ON qn_forms(client_id);
+CREATE TABLE IF NOT EXISTS qn_research (
+  id {pk}, form_id INTEGER NOT NULL, source TEXT NOT NULL, label TEXT, params TEXT, data TEXT, cost {real}, ok INTEGER NOT NULL,
+  error TEXT, at {real} NOT NULL
+);
+CREATE INDEX IF NOT EXISTS qn_research_form ON qn_research(form_id);
+CREATE TABLE IF NOT EXISTS qn_questions (
+  id {pk}, form_id INTEGER NOT NULL, section TEXT NOT NULL, pos INTEGER NOT NULL, text TEXT NOT NULL, help TEXT,
+  kind TEXT NOT NULL DEFAULT 'long', options TEXT, feeds TEXT, signal TEXT, edited INTEGER NOT NULL DEFAULT 0,
+  removed INTEGER NOT NULL DEFAULT 0, updated_at {real}
+);
+CREATE INDEX IF NOT EXISTS qn_questions_form ON qn_questions(form_id);
+CREATE TABLE IF NOT EXISTS qn_answers (
+  question_id INTEGER PRIMARY KEY, form_id INTEGER NOT NULL, value TEXT, saved_at {real}, checked_by TEXT, checked_at {real}
+);
 """
 # columns added after the first release, for SQLite files created by older versions
 LATER_COLUMNS = {
@@ -387,7 +408,7 @@ def _has_serial(sql):
     t = sql.split("INTO", 1)[1].strip().split()[0].lower() if "INTO" in sql.upper() else ""
     return t in ("users", "login_codes", "security_log", "feedback", "todos", "api_tokens", "agent_log",
                  "cc_people", "cc_clients", "cc_scope", "cc_rules", "cc_deliverables", "cc_flags", "cc_sync", "cc_notes", "cc_history",
-                 "cc_clickup_writes")
+                 "cc_clickup_writes", "qn_forms", "qn_research", "qn_questions")
 
 
 def upsert(table, data, keys):

@@ -1,0 +1,154 @@
+{% extends "cc_base.html" %}
+{% import "_cc.html" as m %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='cc-qn.css') }}">{% endblock %}
+{% block cc_title %}{{ c.name }} · Questionnaire{% endblock %}
+{% block cc_header %}{% set lg = L.get(c.id) %}
+<section class="card cc-headcard seo-head">
+  <span class="seo-logo big" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('cc_logo', cid=c.id, v=lg.v) }}" alt="{{ c.name }} logo"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
+  <div class="hc-main">
+    <span class="eyebrow-sm"><a href="{{ url_for('cc_qn') }}">Questionnaires</a> · <a href="{{ url_for('cc_qn_client', cid=c.id) }}">{{ c.name }}</a></span>
+    <h1>Content questionnaire</h1>
+    <p class="sub">Started {{ fmt_ago(f.created_at) }} by {{ f.created_by }}{% if inp.city %} · {{ inp.city }}, {{ inp.state }}{% endif %} · cost ${{ '%.2f'|format(f.cost or 0) }}</p>
+  </div>
+  <div class="hc-acts qn-acts">
+    <span class="qn-status s-{{ f.status }}" id="qn-status">{{ STATUS.get(f.status, f.status) }}</span>
+    {% if owner and not busy %}<form method="post" action="{{ url_for('cc_qn_discard', fid=f.id) }}" onsubmit="return confirm('Remove this questionnaire and its questions? This can\'t be undone.')"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-ghost btn-small">Remove</button></form>{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block cc %}
+{% if f.status == 'failed' %}<div class="cc-banner amber">{{ m.icon('amber') }}<div><b>The last run didn't finish.</b> {{ f.error or '' }} Check the details below and run it again.</div></div>{% endif %}
+
+{% if f.status in ('inputs', 'failed') or (f.status == 'draft' and request.args.get('edit') == 'inputs') %}
+<section class="card qn-inputs">
+  <h2>1. Check {{ c.name }}'s details</h2>
+  <p class="small muted">Read from {{ inp.source or 'the client record' }}. The research searches Google for these services in this place, so they need to be right. Nothing runs, and nothing is charged, until you click the button.</p>
+  <form method="post" action="{{ url_for('cc_qn_run', fid=f.id) }}" class="qn-iform">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="ccf-f"><span class="ccf-l">City</span><input name="city" value="{{ inp.city or '' }}" required {{ 'disabled' if not owner }}></label>
+    <label class="ccf-f"><span class="ccf-l">State or province</span><input name="state" value="{{ inp.state or '' }}" required {{ 'disabled' if not owner }}></label>
+    <label class="ccf-f qn-wide"><span class="ccf-l">Services (one per line, up to 5, the most important first)</span>
+      <textarea name="services" rows="5" {{ 'disabled' if not owner }} placeholder="custom home builder&#10;home remodeling&#10;deck builder">{{ (inp.services or [])|join('\n') }}</textarea></label>
+    <label class="ccf-f qn-wide"><span class="ccf-l">Areas served (optional, one per line)</span>
+      <textarea name="areas" rows="3" {{ 'disabled' if not owner }}>{{ (inp.areas or [])|join('\n') }}</textarea></label>
+    <div class="qn-cost qn-wide">
+      <b>Research and draft: about ${{ '%.2f'|format(estimate[0]) }}–${{ '%.2f'|format(estimate[1]) }}</b>
+      <span class="small muted">4 Google Trends lookups, 3 Google searches (DataForSEO) and one AI draft. ${{ '%.2f'|format(spent) }} of ${{ '%.2f'|format(S.cap_usd) }} used for {{ c.name }} this month. Search Console and ClickUp are free.</span>
+    </div>
+    {% if owner %}<div class="qn-wide qn-buttons"><button class="btn btn-ghost btn-small" name="go" value="save">Save details</button>
+      <button class="btn btn-primary btn-small" name="go" value="run">Research and draft {{ S.questions }} questions</button></div>{% endif %}
+  </form>
+</section>
+{% elif busy %}
+<section class="card qn-busy" id="qn-busy" data-url="{{ url_for('cc_qn_status', fid=f.id) }}">
+  <span class="seo-sync busy">{{ STATUS.get(f.status) }}…</span>
+  <ol class="qn-steps">
+    <li class="{{ 'done' if f.status in ('researching','drafting') }}">Client details, Search Console and ClickUp</li>
+    <li class="{{ 'done' if f.status == 'drafting' }}">Google Trends and Google searches for {{ inp.city }}</li>
+    <li>Drafting {{ S.questions }} questions and checking them</li>
+  </ol>
+  <p class="small muted">Usually 1 to 2 minutes. You can leave this page; the questionnaire keeps going.</p>
+</section>
+{% endif %}
+
+{% if f.status in ('draft', 'failed') or research %}
+<nav class="cc-seg qn-tabs" aria-label="Questionnaire">
+  <a href="{{ url_for('cc_qn_form', fid=f.id, tab='research') }}" class="{{ 'on' if tab == 'research' }}">Research <span class="qn-n">{{ research|rejectattr('source', 'equalto', 'draft')|list|length }}</span></a>
+  <a href="{{ url_for('cc_qn_form', fid=f.id, tab='questions') }}" class="{{ 'on' if tab == 'questions' }}">Questions <span class="qn-n">{{ live|length }}</span></a>
+  <a href="{{ url_for('cc_qn_form', fid=f.id, tab='answers') }}" class="{{ 'on' if tab == 'answers' }}">Answers</a>
+  {% if owner and f.status == 'draft' %}<a class="qn-rerun" href="{{ url_for('cc_qn_form', fid=f.id, edit='inputs') }}">Change details and run again</a>{% endif %}
+</nav>
+{% endif %}
+
+{% if tab == 'research' and research %}
+<section class="qn-research">
+  {% for r in research if r.source != 'draft' %}{% set d = r.data_j %}{% set p = r.params_j %}
+  <article class="card qn-sig{{ ' bad' if not r.ok }}">
+    <header><span class="qn-src src-{{ r.source }}">{{ {'keystone': 'Keystone', 'gsc': 'Search Console', 'clickup': 'ClickUp', 'trends': 'Google Trends', 'paa': 'Google'}[r.source] }}</span>
+      <h3>{{ r.label }}</h3>
+      <span class="small muted">{% if p.location %}{{ p.location }} · {% endif %}{% if p.period %}{{ p.period }} · {% endif %}{% if p.data_through %}data to {{ p.data_through }} · {% endif %}read {{ fmt_ago(r.at) }}{% if r.cost %} · ${{ '%.3f'|format(r.cost) }}{% endif %}</span></header>
+    {% if not r.ok %}<p class="qn-err">Not available: {{ r.error }}. This doesn't mean there's no interest; the source couldn't be read.</p>
+    {% elif r.source == 'keystone' %}
+      <p>{{ d.name }} · {{ d.city }}, {{ d.state }} · services: {{ (d.services or [])|join(', ') }}{% if d.areas %} · areas: {{ d.areas|join(', ') }}{% endif %}</p>
+    {% elif r.source == 'gsc' %}
+      <table class="cc-table qn-mini"><thead><tr><th scope="col">Search</th><th scope="col" class="num">Impressions</th><th scope="col" class="num">Clicks</th></tr></thead>
+        <tbody>{% for q in d %}<tr class="{{ 'qn-branded' if q.branded }}"><td>{{ q.query }}{% if q.branded %} <span class="qn-why muted">their name: not used for questions</span>{% endif %}</td><td class="num">{{ q.impressions or 0 }}</td><td class="num">{{ q.clicks or 0 }}</td></tr>{% endfor %}</tbody></table>
+    {% elif r.source == 'clickup' %}
+      {% if d %}<details><summary>{{ d|length }} content tasks: these topics are left out</summary><ul class="qn-list">{% for n in d %}<li>{{ n }}</li>{% endfor %}</ul></details>{% else %}<p class="muted small">No content tasks in the last 6 months.</p>{% endif %}
+    {% elif r.source == 'trends' and d is mapping %}
+      <div class="qn-two"><div><h4>Rising</h4>{% if d.rising %}<ul class="qn-list">{% for x in d.rising %}<li>{{ x.query }} <span class="qn-up">{{ 'Breakout' if (x.value|string) in ('Breakout', '5000') else '+' ~ x.value ~ '%' }}</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Nothing rising sharply.</p>{% endif %}</div>
+        <div><h4>Most searched</h4>{% if d.top %}<ul class="qn-list">{% for x in d.top[:8] %}<li>{{ x.query }}</li>{% endfor %}</ul>{% else %}<p class="muted small">Not enough searches.</p>{% endif %}</div></div>
+    {% elif r.source == 'trends' %}
+      <table class="cc-table qn-mini"><thead><tr><th scope="col">Service</th><th scope="col" class="num">Recent vs earlier</th><th scope="col">Busiest months</th></tr></thead>
+        <tbody>{% for x in d %}<tr><td>{{ x.keyword }}</td>{% if x.note %}<td colspan="2" class="muted small">{{ x.note }}</td>{% else %}<td class="num {{ 'qn-up' if x.change_vs_earlier_pct > 5 else 'qn-down' if x.change_vs_earlier_pct < -5 }}">{{ '%+d'|format(x.change_vs_earlier_pct) }}%</td><td>{{ (x.peak_months or [])|join(', ') }}</td>{% endif %}</tr>{% endfor %}</tbody></table>
+      <p class="small muted">Google Trends shows interest relative to the busiest point in the year (100), not search counts.</p>
+    {% elif r.source == 'paa' %}
+      <div class="qn-two"><div><h4>People also ask</h4>{% if d.people_also_ask %}<ul class="qn-list">{% for x in d.people_also_ask %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="muted small">Google showed none.</p>{% endif %}</div>
+        <div><h4>Related searches</h4>{% if d.related_searches %}<ul class="qn-list">{% for x in d.related_searches %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="muted small">Google showed none.</p>{% endif %}</div></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% if draft %}<article class="card qn-sig"><header><span class="qn-src src-ai">AI draft</span><h3>{{ draft.params_j.returned }} drafted, {{ draft.params_j.kept }} kept</h3>
+    <span class="small muted">{{ 'ChatGPT' if draft.params_j.provider == 'chatgpt' else 'Gemini' }} · {{ fmt_ago(draft.at) }}</span></header>
+    {% if draft.data_j.dropped %}<details><summary>{{ draft.data_j.dropped|length }} removed by the automatic checks</summary><ul class="qn-list">{% for x in draft.data_j.dropped %}<li>{{ x.text }} <span class="qn-why">{{ x.why }}</span></li>{% endfor %}</ul></details>{% else %}<p class="small muted">The automatic checks removed nothing.</p>{% endif %}
+  </article>{% endif %}
+</section>
+{% elif tab == 'questions' and qs %}
+<section class="qn-qs">
+  <p class="small muted qn-lead">{{ live|length }} questions. Each shows what the answer lets us publish and the research behind it. {% if owner %}Edit, reorder or remove any of them; your edits are kept if you run the research again.{% endif %}</p>
+  {% for key, label in SECTIONS %}{% set sec = live|selectattr('section', 'equalto', key)|list %}
+  <section class="card qn-sec">
+    <h2>{{ loop.index }}. {{ label }} <span class="qn-n">{{ sec|length }}</span></h2>
+    {% for q in sec %}
+    <article class="qn-q" id="q{{ q.id }}">
+      <div class="qn-qmain">
+        <p class="qn-text">{{ q.text }}</p>
+        {% if q.help %}<p class="qn-help">{{ q.help }}</p>{% endif %}
+        {% if q.kind == 'choice' %}<ul class="qn-opts">{% for o in q.options_j %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+        <div class="qn-meta"><span class="qn-kind">{{ KINDS[q.kind] }}</span>
+          {% if q.feeds %}<span class="qn-feeds">Feeds: {{ q.feeds }}</span>{% endif %}
+          <span class="qn-signal" title="{{ labels.get(q.signal, '') }}">{{ labels.get(q.signal) or ('Essential' if q.signal == 'core' else 'Added by the team' if q.signal == 'added' else q.signal) }}</span>
+          {% if q.edited %}<span class="qn-edited">Edited</span>{% endif %}</div>
+      </div>
+      {% if owner and f.status == 'draft' %}
+      <div class="qn-qacts">
+        <form method="post" action="{{ url_for('cc_qn_question', fid=f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="qid" value="{{ q.id }}">
+          <button class="sd-ib" name="act" value="up" aria-label="Move up" title="Move up" {{ 'disabled' if loop.first }}>↑</button><button class="sd-ib" name="act" value="down" aria-label="Move down" title="Move down" {{ 'disabled' if loop.last }}>↓</button><button class="sd-ib" name="act" value="remove" aria-label="Remove" title="Remove">×</button></form>
+        <details class="qn-edit"><summary>Edit</summary>
+          <form method="post" action="{{ url_for('cc_qn_question', fid=f.id) }}" class="qn-eform"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="qid" value="{{ q.id }}"><input type="hidden" name="act" value="save">
+            <label class="ccf-f"><span class="ccf-l">Question</span><textarea name="text" rows="2" required>{{ q.text }}</textarea></label>
+            <label class="ccf-f"><span class="ccf-l">Help line (optional)</span><input name="help" value="{{ q.help or '' }}"></label>
+            <div class="qn-row"><label class="ccf-f"><span class="ccf-l">Answer type</span><select name="kind">{% for k, lab in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if k == q.kind }}>{{ lab }}</option>{% endfor %}</select></label>
+              <label class="ccf-f"><span class="ccf-l">Section</span><select name="section">{% for k2, l2 in SECTIONS %}<option value="{{ k2 }}" {{ 'selected' if k2 == q.section }}>{{ l2 }}</option>{% endfor %}</select></label></div>
+            <label class="ccf-f"><span class="ccf-l">Options, one per line (choice only)</span><textarea name="options" rows="3">{{ q.options_j|join('\n') }}</textarea></label>
+            <button class="btn btn-primary btn-small">Save</button></form></details>
+      </div>{% endif %}
+    </article>
+    {% else %}<p class="muted small">No questions in this section.</p>{% endfor %}
+  </section>
+  {% endfor %}
+  {% set gone = qs|selectattr('removed')|list %}
+  {% if gone %}<details class="card qn-gone"><summary>{{ gone|length }} removed</summary>
+    {% for q in gone %}<div class="qn-q faded" id="q{{ q.id }}"><p class="qn-text">{{ q.text }}</p>{% if owner and f.status == 'draft' %}<form method="post" action="{{ url_for('cc_qn_question', fid=f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="qid" value="{{ q.id }}"><button class="link-btn" name="act" value="restore">Put back</button></form>{% endif %}</div>{% endfor %}
+  </details>{% endif %}
+  {% if owner and f.status == 'draft' %}
+  <section class="card"><h2>Add a question</h2>
+    <form method="post" action="{{ url_for('cc_qn_question', fid=f.id) }}" class="qn-eform"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="add">
+      <label class="ccf-f"><span class="ccf-l">Question</span><textarea name="text" rows="2" required></textarea></label>
+      <label class="ccf-f"><span class="ccf-l">Help line (optional)</span><input name="help"></label>
+      <div class="qn-row"><label class="ccf-f"><span class="ccf-l">Answer type</span><select name="kind">{% for k, lab in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if k == 'long' }}>{{ lab }}</option>{% endfor %}</select></label>
+        <label class="ccf-f"><span class="ccf-l">Section</span><select name="section">{% for k2, l2 in SECTIONS %}<option value="{{ k2 }}">{{ l2 }}</option>{% endfor %}</select></label></div>
+      <label class="ccf-f"><span class="ccf-l">Options, one per line (choice only)</span><textarea name="options" rows="3"></textarea></label>
+      <button class="btn btn-primary btn-small">Add</button></form></section>
+  {% endif %}
+</section>
+{% elif tab == 'answers' %}
+<section class="card"><h2>Answers</h2><p class="muted">The client form comes in the next phase: a private, branded link the AM sends to the client. Their answers will show here, marked "from the client, not yet checked" until an AM confirms them.</p></section>
+{% endif %}
+
+{% if busy %}<script>
+(function () { var box = document.getElementById('qn-busy'), last = '{{ f.status }}';
+  setInterval(function () { fetch(box.dataset.url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.status !== last) location.reload(); }).catch(function () {}); }, 4000); })();
+</script>{% endif %}
+{% endblock %}
