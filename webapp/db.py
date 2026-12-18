@@ -224,6 +224,9 @@ CREATE TABLE IF NOT EXISTS qn_questions (
   removed INTEGER NOT NULL DEFAULT 0, updated_at {real}
 );
 CREATE INDEX IF NOT EXISTS qn_questions_form ON qn_questions(form_id);
+CREATE TABLE IF NOT EXISTS qn_themes (
+  client_id INTEGER PRIMARY KEY, theme TEXT, raw TEXT, read_at {real}, read_by TEXT, edited_by TEXT, edited_at {real}
+);
 CREATE TABLE IF NOT EXISTS qn_answers (
   question_id INTEGER PRIMARY KEY, form_id INTEGER NOT NULL, value TEXT, saved_at {real}, checked_by TEXT, checked_at {real}
 );
