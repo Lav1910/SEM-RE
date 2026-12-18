@@ -1,7 +1,10 @@
 {
   "name": "hbm-ai-visibility-pdf",
   "private": true,
-  "description": "Node part of the Vercel deployment: api/pdf.js prints reports to PDF.",
+  "description": "Node part of the Vercel deployment: api/pdf.js prints reports to PDF, api/theme.js reads a client site's look.",
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@sparticuz/chromium": "131.0.1",
     "puppeteer-core": "23.10.4"
