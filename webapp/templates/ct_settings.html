@@ -17,9 +17,13 @@
     <label class="ccf-f"><span class="ccf-l">{{ label }}</span><select name="job-{{ job }}">{% for p in providers_for(kind) %}<option value="{{ p }}" {{ 'selected' if S.jobs[job] == p }}>{{ providers[p].label }}{{ '' if configured[p] else ' (no key)' }}</option>{% endfor %}</select></label>
   {% endfor %}
   <button class="btn btn-primary btn-small" type="submit">Save</button></form>
-  <p class="small muted">Drafts can also be written outside the app (Claude Code or Codex on your own plans) and sent back through the API; those go through the same facts check and approvals. That arrives with drafting in Phase 2.</p>
+  <p class="small muted">Drafts can also be written outside the app (Claude Code or Codex on your own plans) and sent back through the API; those go through the same facts check and approvals.</p>
 </section>
 <section class="card">
+  <h2>AI images</h2>
+  <form method="post" class="ct-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="images">
+    <span class="small">{% if S.images.enabled %}<b>On.</b> Teams can make AI illustrations on a blog when the client's photos don't fit; each one counts toward the client's image cap.{% else %}<b>Off.</b> Only the client's own photos (or pasted image addresses) can be used.{% endif %}</span>
+    <button class="btn {{ 'btn-ghost' if S.images.enabled else 'btn-primary' }} btn-small" name="on" value="{{ '0' if S.images.enabled else '1' }}">{{ 'Switch AI images off' if S.images.enabled else 'Switch AI images on' }}</button></form>
   <h2>Monthly caps per client</h2>
   <form method="post" class="ct-form"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="caps">
     <label class="ccf-f"><span class="ccf-l">Text and research ($)</span><input type="number" step="0.01" min="0" name="text" value="{{ S.caps.text }}"></label>
