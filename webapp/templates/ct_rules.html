@@ -6,6 +6,12 @@
 {% block ct %}
 <section class="card ct-rules">{% if html %}{{ html|safe }}{% else %}<p class="muted">The rules file is missing (docs/content-writing-rules.md).</p>{% endif %}
 <p class="small muted">Version {{ sha }}. Edit docs/content-writing-rules.md to change it; a changed file needs approving again.</p></section>
+<section class="card" id="check-scope">
+  <h2>What the app checks automatically</h2>
+  <p class="small">{{ scope_note }} These lists describe the checks as built; they don't change the rules above.</p>
+  <h3>Checked automatically</h3><ul class="small">{% for x in scope.automated %}<li>{{ x }}</li>{% endfor %}</ul>
+  <h3>Needs a reviewer</h3><ul class="small">{% for x in scope.needs_reviewer %}<li>{{ x }}</li>{% endfor %}</ul>
+</section>
 {% if history %}
 <section class="card">
   <h2>Approval history</h2>

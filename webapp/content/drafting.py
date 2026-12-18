@@ -37,6 +37,32 @@ URL_RX = re.compile(r"https?://|www\.", re.I)
 EMOJI_RX = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 
 
+# What an automated pass does and doesn't cover (change 100). Shown on the item page, the rules page and in the API, so
+# "passed" is never read as "meets every rule". Describes the checks as built; it doesn't change any rule or gate.
+CHECK_SCOPE = {
+    "automated": [
+        "Claims about the client, named people and numbers are matched to the facts sheet; a claim backed only by an "
+        "unverified fact, or by nothing, blocks approval. The claim finder is an AI step and can miss a claim.",
+        "This client's words to avoid, as set on the client page (not read from the facts sheet).",
+        "The listed banned phrases, exclamation marks and emoji.",
+        "Links point to known pages on the client's site; the incoming-link instruction names a known page, a sentence and an anchor.",
+        "No FAQPage schema suggestion. Blogs: a meta description and an H1 are present; 2-4 links out (a warning only).",
+        "GBP posts: no phone numbers, emails, social handles or web addresses in the text; the link carries the agreed UTM tags; length (a warning only).",
+    ],
+    "needs_reviewer": [
+        "Rule 4: whether every place named (title, keyword, H1, body) is in the client's verified service area. Place names "
+        "aren't checked unless the copy claims the client works there.",
+        "Whether links out go to service, location or project pages (only 'a real page on the site' is checked).",
+        "Whether the words-to-avoid setting matches the client's verified facts sheet.",
+        "Keyword clashes with page headings (the clash check uses post titles, paths and Search Console's top pages).",
+        "US or Canadian English, answer-first sections, FAQ count, title and call-to-action quality, and habits such as "
+        "lists of three or 'not only X but also Y'.",
+        "Any claim the claim finder missed: read the copy, not just the check.",
+    ],
+}
+CHECK_SCOPE_NOTE = "An automated pass covers only the checks the app runs. It isn't a full rules review."
+
+
 def rules():
     try:
         text = open(RULES_PATH, encoding="utf-8").read()

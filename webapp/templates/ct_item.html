@@ -58,8 +58,9 @@
       {% endif %}
     </div>
     <div>
-      <h3>Facts check</h3>
-      {% if rep.pass %}<p class="st green">{{ m.icon('green') }}Passed: nothing blocks approval</p>
+      <h3>Automated checks</h3>
+      {% if rep.pass %}<p class="st green">{{ m.icon('green') }}Automated checks passed</p>
+      <p class="small ct-scope-note">{{ scope_note }} A reviewer still needs to read the copy against the rules below.</p>
       {% else %}<p class="st red">{{ m.icon('red') }}{{ rep.blocking }} problem{{ 's' if rep.blocking != 1 }} block approval</p>{% endif %}
       <form method="post" action="{{ url_for('ct_item_recheck', iid=it.id) }}" class="ct-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-ghost btn-small" type="submit">Check again</button><span class="small muted">after verifying facts</span></form>
       {% if rep.issues %}<h4>Rules</h4><ul class="ct-check">{% for x in rep.issues %}<li class="sev-{{ x.severity }}"><b>{{ x.detail }}</b>{% if x.text %}: <code>{{ x.text }}</code>{% endif %}</li>{% endfor %}</ul>{% endif %}
@@ -71,6 +72,10 @@
       {% else %}<li class="muted">No claims found.</li>{% endfor %}</ul>
       <p class="small muted">Green: backed by a verified fact or a named source. Amber: needs a fact verified (or a source checked). Red: nothing backs it. Verify facts on the <a href="{{ url_for('ct_client', cid=c.id) }}#facts">client's facts sheet</a>, then check again.</p>
       <p class="small muted">Checked by {{ rep.model }} · ${{ '%.4f'|format(rep.cost or 0) }}</p>
+      <details class="ct-scope small"{% if rep.pass %} open{% endif %}><summary>What the automated checks cover, and what needs a reviewer</summary>
+        <h4>Checked automatically</h4><ul>{% for x in scope.automated %}<li>{{ x }}</li>{% endfor %}</ul>
+        <h4>Needs a reviewer</h4><ul>{% for x in scope.needs_reviewer %}<li>{{ x }}</li>{% endfor %}</ul>
+      </details>
     </div>
   </div>
   {% endif %}
@@ -81,7 +86,7 @@
   <h2>Versions</h2>
   <table class="cc-table"><thead><tr><th scope="col">#</th><th scope="col">When</th><th scope="col">By</th><th scope="col">Written by</th><th scope="col">Check</th><th scope="col" class="num">Cost</th><th scope="col">Note</th></tr></thead>
   <tbody>{% for v in versions %}<tr><td>{{ v.n }}</td><td>{{ fmt_ago(v.created_at) }}</td><td>{{ v.created_by }}</td><td>{{ v.meta_j.draft.model if v.meta_j.draft else (v.meta_j.model ~ ' (outside)') }}</td>
-    <td>{{ 'Passed' if v.text_status == 'pass' else 'Blocked' }}</td><td class="num">${{ '%.4f'|format(v.cost) }}</td><td>{{ v.meta_j.note or '' }}</td></tr>{% endfor %}</tbody></table>
+    <td>{{ 'Automated checks passed' if v.text_status == 'pass' else 'Blocked by automated checks' }}</td><td class="num">${{ '%.4f'|format(v.cost) }}</td><td>{{ v.meta_j.note or '' }}</td></tr>{% endfor %}</tbody></table>
 </section>
 {% endif %}
 

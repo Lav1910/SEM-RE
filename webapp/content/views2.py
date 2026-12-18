@@ -171,7 +171,8 @@ def ct_item(iid):
     events = [dict(r) for r in db.q("SELECT * FROM ct_events WHERE item_id=? ORDER BY at DESC LIMIT 30", (iid,))]
     calls = [dict(r) for r in db.q("SELECT * FROM ct_ai_calls WHERE item_id=? ORDER BY at", (iid,))]
     facts = {f"F{f['id']}": f for f in F.for_client(c["id"], include_rejected=True)}
-    return render_template("ct_item.html", it=it, c=c, versions=versions, cur=cur, topic=topic, rendered=rendered,
+    return render_template("ct_item.html", it=it, c=c, versions=versions, cur=cur, topic=topic, rendered=rendered, scope=D.CHECK_SCOPE,
+                           scope_note=D.CHECK_SCOPE_NOTE,
                            rules_ok=approved, events=events, facts=facts, ct_client_id=c["id"], calls=calls,
                            calls_total=sum(x["cost"] or 0 for x in calls),
                            pilot=client_settings([c["id"]])[c["id"]]["pilot"], images_on=False)
@@ -203,7 +204,7 @@ def ct_item_draft(iid):
         rep = json.loads(v["facts"])
         meta = json.loads(v["meta"])
         cost = sum((meta.get(k) or {}).get("cost") or 0 for k in ("draft", "edit", "check"))
-        flash(f"Version {v['n']} saved. Facts check: {'passed' if rep['pass'] else str(rep['blocking']) + ' problem(s) block approval'}. Cost ${cost:.4f}.",
+        flash(f"Version {v['n']} saved. Automated checks: {'passed (not a full rules review)' if rep['pass'] else str(rep['blocking']) + ' problem(s) block approval'}. Cost ${cost:.4f}.",
               "ok" if rep["pass"] else "bad")
     except (ai.CapReached, ai.NotConfigured, ai.ProviderError) as e:
         _ai_error(e)
@@ -219,7 +220,7 @@ def ct_item_recheck(iid):
         return redirect(url_for("ct_item", iid=iid))
     try:
         rep = D.recheck(it, c, dict(v), by=_me())
-        flash(f"Checked again: {'passed' if rep['pass'] else str(rep['blocking']) + ' problem(s) still block approval'}. Cost ${rep.get('cost') or 0:.4f}.",
+        flash(f"Checked again: {'automated checks passed (not a full rules review)' if rep['pass'] else str(rep['blocking']) + ' problem(s) still block approval'}. Cost ${rep.get('cost') or 0:.4f}.",
               "ok" if rep["pass"] else "bad")
     except (ai.CapReached, ai.NotConfigured, ai.ProviderError) as e:
         _ai_error(e)
@@ -253,7 +254,7 @@ def _item_brief(it, c):
                      "angle": (topic or {}).get("angle"), "reasons": json.loads((topic or {}).get("reasons") or "[]") if topic else []},
             "facts": [{"id": f"F{f['id']}", "category": f["category"], "label": f["label"], "value": f["value"], "status": f["status"]} for f in facts],
             "site_urls": urls, "writing_rules": {"version": sha, "approved": D.rules_approved()[0], "text": rules_text},
-            "return_shape": D.SHAPES[it["kind"]],
+            "return_shape": D.SHAPES[it["kind"]], "check_scope": {"note": D.CHECK_SCOPE_NOTE, **D.CHECK_SCOPE},
             "post_to": url_for("ct_api_draft", iid=it["id"], _external=True)}
 
 
@@ -302,5 +303,5 @@ def ct_api_draft(iid):
         return jsonify({"error": f"Saved nothing: the facts check couldn't run ({e})"}), 503
     rep = json.loads(v["facts"])
     return jsonify({"version": v["n"], "facts_check": {"pass": rep["pass"], "blocking": rep["blocking"], "issues": rep["issues"],
-                                                        "claims": rep["claims"]},
+                                                        "claims": rep["claims"], "note": D.CHECK_SCOPE_NOTE, "scope": D.CHECK_SCOPE},
                     "review": url_for("ct_item", iid=iid, _external=True)})

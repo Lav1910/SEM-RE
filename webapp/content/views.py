@@ -380,7 +380,9 @@ def ct_rules():
             h["d"] = json.loads(h["detail"] or "{}")
         except ValueError:
             h["d"] = {}
-    return render_template("ct_rules.html", html=markdown.render(text) if text else "", S=S, current=current, sha=sha, history=history)
+    from .drafting import CHECK_SCOPE, CHECK_SCOPE_NOTE
+    return render_template("ct_rules.html", html=markdown.render(text) if text else "", S=S, current=current, sha=sha, history=history,
+                           scope=CHECK_SCOPE, scope_note=CHECK_SCOPE_NOTE)
 
 
 # Phase 2 pages (facts, topics, items, drafting API). Imported here, after everything above exists, so the module loads in

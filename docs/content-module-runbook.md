@@ -49,7 +49,8 @@ It takes about 25 seconds, then prints `Content staging on http://127.0.0.1:8110
    - **Keyword clash: blocked** means it nearly matches an existing page: pick it only with a written reason, which is logged. **Close to an existing page** is a warning.
    - Press **Use this topic** to create the item.
 4. **On the item page, press Write the first draft.** It runs draft, edit and check on OpenAI (1–2 minutes), and the cost shows after.
-   - **Facts check:** green is backed by a verified fact or a named source, amber needs a fact verified, and red has nothing behind it. Any amber or red claim, or a rules problem, blocks approval.
+   - **Automated checks:** green is backed by a verified fact or a named source, amber needs a fact verified, and red has nothing behind it. Any amber or red claim, or a rules problem it finds, blocks approval.
+   - **"Automated checks passed" is not a full rules review.** Some rules aren't checked automatically: place names against the verified service area (rule 4), whether links go to service, location or project pages, US or Canadian English, and others. The item page and the Writing rules page list what's checked and what still needs a reviewer.
    - **Fixing a draft:** verify the facts it needs, then press **Check again**. Or type a note and press **Write a new version**. Every version is kept with its cost and model.
    - **Read the copy as well as the check.** With nothing verified, the writer may turn a claim into a question for the reader ("ask whether…"). The check passes, but the copy isn't usable yet: verify the facts and write a new version.
 5. **AM review, client review, approval and ClickUp updates** come in the next phase. For now, a draft that passes the check is the end point.
