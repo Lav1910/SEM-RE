@@ -146,7 +146,8 @@ class WithApp(unittest.TestCase):
                      (email, email.split("@")[0], "!", 1 if "boss" in email else 0, "admin" if "boss" in email else "sales", time.time()))
         cls.ids = {r["email"].split("@")[0]: r["id"] for r in db.q("SELECT id, email FROM users WHERE email LIKE 'p2%'")}
         now = time.time()
-        cls.am = db.x("INSERT INTO cc_people (name, email, roles, active, created_at) VALUES ('P2 AM','p2am@homebuildermarketers.com','am',1,?)", (now,))
+        have = db.q("SELECT id FROM cc_people WHERE email='p2am@homebuildermarketers.com' ORDER BY id", one=True)  # other test files reuse this set-up
+        cls.am = have["id"] if have else db.x("INSERT INTO cc_people (name, email, roles, active, created_at) VALUES ('P2 AM','p2am@homebuildermarketers.com','am',1,?)", (now,))
         cls.cid = db.x("INSERT INTO cc_clients (name, domain, package, status, am_id, go_live, created_at) VALUES (?,?,?,?,?,?,?)",
                        ("Fact Builders", "fact.example", "Growth", "active", cls.am, "2026-01-05", now))
         db.x("INSERT INTO cc_scope (client_id, item, qty, start_month, set_by, set_at) VALUES (?,?,?,?,?,?)", (cls.cid, "blog", 2, "2026-01", "t", now))

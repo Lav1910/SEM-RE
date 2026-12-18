@@ -81,6 +81,83 @@
   {% endif %}
 </section>
 
+
+{% if it.kind == 'blog' %}
+<section class="card" id="finalise">
+  <h2>Edit and finalise</h2>
+  {% if pub.final %}<p><span class="st green">{{ m.icon('green') }}Finalised</span> Version {{ it.finalised_n }}, by {{ it.finalised_by }}, {{ fmt_ago(it.finalised_at) }}. Any change makes a new version that needs finalising again.</p>{% endif %}
+  {% if cur %}
+  <form method="post" action="{{ url_for('ct_item_edit', iid=it.id) }}" class="ct-form ct-edit">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="ccf-f ct-wide"><span class="ccf-l">Title</span><input name="title" value="{{ pub.body.title or '' }}" maxlength="120"></label>
+    <label class="ccf-f ct-wide"><span class="ccf-l">Meta description</span><input name="meta_description" value="{{ pub.body.meta_description or '' }}" maxlength="170"></label>
+    <label class="ccf-f"><span class="ccf-l">URL slug</span><input name="slug" value="{{ it.slug or pub.slug_suggestion }}" maxlength="70" pattern="[a-z0-9-]+"></label>
+    <details class="ct-add"><summary>Edit the text</summary>
+      <label class="ccf-f ct-wide"><span class="ccf-l">Body (markdown)</span><textarea name="body_markdown" rows="18">{{ pub.body.body_markdown or '' }}</textarea></label>
+    </details>
+    <div class="ct-inline"><button class="btn btn-ghost btn-small">Save changes</button><button class="btn btn-ghost btn-small" name="only" value="slug">Save the slug only</button>
+      <span class="small muted">Saving text makes a new version and runs the claims check again (a few cents).</span></div>
+  </form>
+  {% endif %}
+  {% if pub.blockers %}<div class="ct-blockers"><p class="small"><b>Before it can be finalised:</b></p><ul class="small">{% for b in pub.blockers %}<li>{{ b }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if not pub.final %}<form method="post" action="{{ url_for('ct_item_finalise', iid=it.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button class="btn btn-primary" {{ 'disabled' if pub.blockers }}>Finalise blog</button></form>{% endif %}
+</section>
+
+<section class="card" id="images">
+  <h2>Images</h2>
+  <p class="small muted">The client's own photos first. AI illustrations only when none fit; they count toward the ${{ '%.0f'|format(15) }} monthly image cap and are labelled as illustrations.</p>
+  {% if pub.media %}<div class="ct-media">{% for x in pub.media %}
+    <figure class="ct-m {{ 'is-featured' if x.role == 'featured' }}"><img src="{{ url_for('ct_media_img', mid=x.id) }}" alt="{{ x.alt or '' }}" loading="lazy">
+      <figcaption><span class="small">{{ 'Featured · ' if x.role == 'featured' }}{{ {'drive': "Client's Drive", 'url': 'Pasted address', 'ai': 'AI illustration'}[x.source] }}{% if x.cost %} · ${{ '%.2f'|format(x.cost) }}{% endif %}</span>
+        <form method="post" action="{{ url_for('ct_media_update', mid=x.id) }}" class="ct-alt"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <input name="alt" value="{{ x.alt or '' }}" placeholder="Alt text: what the picture shows" aria-label="Alt text"><button class="link-btn" name="action" value="alt">Save alt</button>
+          {% if x.role != 'featured' %}<button class="link-btn" name="action" value="featured">Make featured</button>{% endif %}<button class="link-btn" name="action" value="remove">Remove</button></form></figcaption></figure>
+  {% endfor %}</div>{% else %}<p class="muted small">No images chosen yet.</p>{% endif %}
+
+  <h3 class="ct-fcat">The client's photos</h3>
+  <form method="post" action="{{ url_for('ct_item_photos', iid=it.id) }}" class="ct-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input name="photos_url" value="{{ pub.photos_url or '' }}" placeholder="Google Drive folder link" style="min-width:380px" aria-label="Photos folder link">
+    <button class="btn btn-ghost btn-small">{{ 'Show photos' if pub.photos_url else 'Use this folder' }}</button>
+    {% if pub.photos_url %}<a class="small" href="{{ pub.photos_url }}" target="_blank" rel="noopener">Open the folder</a>{% endif %}</form>
+  {% if not pub.drive_ok %}<p class="small muted">Listing Drive photos here needs a Google API key with the Drive API in Vercel (HBM_GOOGLE_API_KEY). Until then, open the folder and paste an image's address below.</p>{% endif %}
+  {% if photos_err %}<p class="small bad">{{ photos_err }}</p>{% endif %}
+  {% if photos %}<div class="ct-media">{% for ph in photos %}
+    <figure class="ct-m"><img src="https://drive.google.com/thumbnail?id={{ ph.id }}&sz=w400" alt="{{ ph.name }}" loading="lazy" referrerpolicy="no-referrer">
+      <figcaption><span class="small">{{ ph.name }}{% if ph.width %} · {{ ph.width }}×{{ ph.height }}{% endif %}</span>
+        <form method="post" action="{{ url_for('ct_item_media_add', iid=it.id) }}" class="ct-alt"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <input type="hidden" name="source" value="drive"><input type="hidden" name="ref" value="{{ ph.id }}"><input type="hidden" name="name" value="{{ ph.name }}">
+          <input name="alt" placeholder="Alt text" aria-label="Alt text"><button class="link-btn" name="role" value="featured">Use as featured</button><button class="link-btn" name="role" value="inline">Add</button></form></figcaption></figure>
+  {% endfor %}</div>{% endif %}
+  <details class="ct-add"><summary>Paste an image address</summary>
+    <form method="post" action="{{ url_for('ct_item_media_add', iid=it.id) }}" class="ct-form"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="source" value="url">
+      <label class="ccf-f ct-wide"><span class="ccf-l">Image address (https://)</span><input name="url" required></label>
+      <label class="ccf-f ct-wide"><span class="ccf-l">Alt text</span><input name="alt"></label>
+      <div class="ct-inline"><button class="btn btn-ghost btn-small" name="role" value="featured">Use as featured</button><button class="btn btn-ghost btn-small" name="role" value="inline">Add</button></div></form></details>
+  <details class="ct-add"><summary>Make an AI illustration instead</summary>
+    <form method="post" action="{{ url_for('ct_item_ai_image', iid=it.id) }}" class="ct-form" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Making it… (about 30 seconds)'"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label class="ccf-f ct-wide"><span class="ccf-l">What it should show</span><input name="prompt" required placeholder="e.g. a finished composite deck at dusk with string lights"></label>
+      <div class="ct-inline"><button class="btn btn-ghost btn-small">Make an illustration (about $0.04–0.20)</button><span class="small muted">Only works while AI images are switched on in AI models and costs.</span></div></form></details>
+</section>
+
+<section class="card" id="publish">
+  <h2>Publish to the website</h2>
+  {% if not pub.wp %}<p class="muted small">This client has no WordPress connection yet. An owner adds it on the <a href="{{ url_for('ct_client', cid=c.id) }}#wordpress">client's page</a>.</p>
+  {% else %}
+  <p class="small muted">WordPress: {{ pub.wp.site_url }} as {{ pub.wp.username }}.</p>
+  {% if it.wp_post_id %}<p class="small">WordPress post {{ it.wp_post_id }} · {{ 'Live' if it.wp_status == 'publish' else 'Draft' }}{% if it.wp_link %} · <a href="{{ it.wp_link }}" target="_blank" rel="noopener">{{ 'Open the live post' if it.wp_status == 'publish' else 'Preview the draft' }}</a>{% endif %}{% if it.pushed_by %} · sent by {{ it.pushed_by }} {{ fmt_ago(it.pushed_at) }}{% endif %}{% if it.published_by %} · published by {{ it.published_by }} {{ fmt_ago(it.published_at) }}{% endif %}</p>
+    {% if it.check_note %}<p class="small">Live check: {{ it.check_note }}</p>{% endif %}{% endif %}
+  {% if it.wp_status != 'publish' %}
+  <div class="ct-inline">
+    <form method="post" action="{{ url_for('ct_item_push', iid=it.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn {{ 'btn-ghost' if it.wp_post_id else 'btn-primary' }}" {{ 'disabled' if not pub.final }}>{{ 'Send the draft again' if it.wp_post_id else 'Push as draft' }}</button></form>
+    {% if it.wp_post_id and ct_role == 'admin' %}<form method="post" action="{{ url_for('ct_item_publish', iid=it.id) }}" class="ct-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label class="small"><input type="checkbox" name="confirm" value="yes"> I've checked the draft in WordPress; publish it live</label><button class="btn btn-primary">Publish live</button></form>{% endif %}
+  </div>
+  {% if not pub.final %}<p class="small muted">Finalise the blog first.</p>{% endif %}
+  {% if it.wp_post_id and ct_role == 'admin' %}<p class="small muted">Publishing needs an owner who didn't finalise it ({{ it.finalised_by or 'not finalised' }}).</p>{% endif %}
+  {% endif %}{% endif %}
+</section>
+{% endif %}
 {% if versions|length > 1 %}
 <section class="card">
   <h2>Versions</h2>
