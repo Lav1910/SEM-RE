@@ -4,7 +4,7 @@
 <section class="card cc-headcard ct-head">
   <div class="ct-logo" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('ct_logo', cid=c.id, v=lg.v) }}" alt="{{ c.name }} logo"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span class="ct-initials" aria-hidden="true">{{ (c.name.split()[0][:1] ~ (c.name.split()[1][:1] if c.name.split()|length > 1 else ''))|upper }}</span>{% endif %}</div>
   <div class="hc-main">
-    <span class="eyebrow-sm">Content delivery · {{ month_label(month, True) }}</span>
+    <span class="eyebrow-sm">Blog Studio · {{ month_label(month, True) }}</span>
     <h1>{{ c.name }}</h1>
     <p class="sub">{{ c.package or 'Plan not set' }} · AM: {{ am or 'not named' }} · Posted by {{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody set' }}{% if c.domain %} · <a href="https://{{ c.domain }}" target="_blank" rel="noopener">{{ c.domain }}</a>{% endif %}</p>
   </div>
@@ -53,7 +53,7 @@
 </section>
 
 <section class="card">
-  <h2>Content queue</h2>
+  <h2>Blog queue</h2>
   {% if queue %}
   <table class="cc-table">
     <thead><tr><th scope="col">Item</th><th scope="col">Month</th><th scope="col">Stage</th><th scope="col">Keyword</th><th scope="col">Due</th></tr></thead>
@@ -112,6 +112,10 @@
 <section class="card" id="facts">
   <h2>Facts sheet</h2>
   <p class="muted small">{{ fact_counts.verified }} verified · {{ fact_counts.unverified }} waiting. Only verified facts can back a claim in a draft. Business facts (marked AM) need {{ am or "an admin, as there's no AM" }} to verify them; anything else can be verified by an admin or the AM. Every check is logged.</p>
+  {% if qn_pending %}<form method="post" action="{{ url_for('ct_facts_from_qn', cid=c.id) }}" class="ct-qn-import">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <p class="small"><strong>{{ qn_pending }} confirmed questionnaire answer{{ 's' if qn_pending != 1 }}</strong> {{ 'aren’t' if qn_pending != 1 else 'isn’t' }} in the facts sheet yet{{ ' (or changed since)' if facts }}. They come in unverified, so they still need checking here.</p>
+    <button class="btn btn-primary btn-small">Bring in questionnaire answers</button></form>{% endif %}
   {% for cat, cat_label in ct_fact_categories %}{% set rows = facts|selectattr('category', 'equalto', cat)|list %}{% if rows %}
   <h3 class="ct-fcat">{{ cat_label }}{% if cat in ('area','business','credential','warranty','pricing') %} <span class="tag grey" title="Needs the client's AM to verify">AM</span>{% endif %}</h3>
   <table class="cc-table ct-facts">

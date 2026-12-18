@@ -1,6 +1,6 @@
 """Content delivery module (change 100): blogs and Google Business Profile posts, from topic to checked live.
 
-Phase 0 and 1. Off unless HBM_CONTENT=1, so live Keystone is unchanged until the module is switched on there.
+Shown in Keystone as Blog Studio (change 111). On wherever the Delivery Command Center is on; HBM_CONTENT=0 turns it off.
 Roles: admin (the Delivery owners, COMMAND_CENTER_EMAILS), and AM / developer / client granted on the Team page.
 Nothing here writes to ClickUp or to a client's website.
 """
@@ -61,7 +61,11 @@ _ready = False
 
 
 def enabled():
-    return os.environ.get("HBM_CONTENT", "").strip() == "1"
+    """Blog Studio is on wherever the Delivery Command Center is on; HBM_CONTENT=0 switches it off (change 111)."""
+    v = os.environ.get("HBM_CONTENT", "").strip()
+    if v:
+        return v == "1"
+    return os.environ.get("HBM_COMMAND_CENTER", "").strip() == "1"
 
 
 def ensure():

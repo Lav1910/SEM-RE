@@ -191,6 +191,7 @@ def ct_client(cid):
                            tier=tier(c.get("package")), L=logos(), month=month, events=events, ct_client_id=cid,
                            spend={"text": cap_t - left, "text_cap": cap_t, "image": cap_i - left_i, "image_cap": cap_i},
                            tasks_n=len(x["tasks"]), gbp=x["gbp"], facts=fl, topics=tp, runs=runs, rules_ok=D.rules_approved()[0],
+                           qn_pending=F.qn_pending(cid),
                            fact_counts={"verified": sum(1 for f in fl if f["status"] == "verified"),
                                         "unverified": sum(1 for f in fl if f["status"] == "unverified")})
 

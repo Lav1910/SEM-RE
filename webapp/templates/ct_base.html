@@ -2,12 +2,12 @@
 {% import "_cc.html" as m %}
 {% block theme %}{{ super() }} ks{% endblock %}
 {% block tail_css %}<link rel="stylesheet" href="{{ url_for('static', filename='keystone.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='ct.css') }}">{% endblock %}
-{% block title %}{% block ct_title %}Content{% endblock %} · Content · Keystone{% endblock %}
+{% block title %}{% block ct_title %}Blog Studio{% endblock %} · Blog Studio · Keystone{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300&family=IBM+Plex+Mono:wght@400&display=swap"><link rel="stylesheet" href="{{ url_for('static', filename='cc.css') }}"><script src="{{ url_for('static', filename='cc-logos.js') }}" defer></script>{% endblock %}
 {% block sidebar %}
-<nav class="side cc-side" aria-label="Content">
+<nav class="side cc-side" aria-label="Blog Studio">
   <a class="wm ks-wm" href="{{ url_for('ct_home') }}" aria-label="Keystone by HBM"><span class="ks-name" aria-hidden="true">keystone<span class="ks-dot">.</span></span><span class="ks-by" aria-hidden="true"><i></i><span>BY HBM</span></span></a>
-  <div class="side-group">Content</div>
+  <div class="side-group">Blog Studio</div>
   {% if ct_role in ('admin', 'am') %}<a class="side-link {{ 'on' if ct_tab in ('ct_home', 'ct_client') }}" href="{{ url_for('ct_home') }}">All clients</a>{% endif %}
   {% if ct_role in ('admin', 'developer') %}<a class="side-link {{ 'on' if ct_tab == 'ct_ready' }}" href="{{ url_for('ct_ready') }}">Ready to post</a>{% endif %}
   {% if ct_role in ('admin', 'am') %}<a class="side-link {{ 'on' if ct_tab == 'ct_rules' }}" href="{{ url_for('ct_rules') }}">Writing rules</a>{% endif %}
@@ -28,8 +28,8 @@
   {% block ct_header %}
   <section class="card cc-headcard">
     <div class="hc-main">
-      <span class="eyebrow-sm">Content delivery</span>
-      <h1>{% block ct_h1 %}Content{% endblock %}</h1>
+      <span class="eyebrow-sm">Blog Studio</span>
+      <h1>{% block ct_h1 %}Blog Studio{% endblock %}</h1>
       <p class="sub">{% block ct_sub %}{% endblock %}</p>
     </div>
     <div class="hc-acts">{% if ct_role != 'admin' %}<span class="view-pill">{{ ROLE_LABEL[ct_role] }}</span>{% endif %}{% block ct_meta %}{% endblock %}</div>

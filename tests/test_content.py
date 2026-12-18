@@ -128,7 +128,7 @@ class WithApp(unittest.TestCase):
         return c
 
     def env(self, on=True):
-        return mock.patch.dict(os.environ, {"HBM_CONTENT": "1" if on else "", "HBM_COMMAND_CENTER": "1",
+        return mock.patch.dict(os.environ, {"HBM_CONTENT": "1" if on else "0", "HBM_COMMAND_CENTER": "1",
                                             "COMMAND_CENTER_EMAILS": "ctboss@homebuildermarketers.com"})
 
 
@@ -136,7 +136,7 @@ class Access(WithApp):
     def test_off_means_not_found_for_everyone(self):
         with self.env(on=False):
             self.assertEqual(self.client("ctboss").get("/content").status_code, 404)
-            self.assertNotIn(b'aria-label="Content delivery"', self.client("ctboss").get("/").data)
+            self.assertNotIn(b'aria-label="Blog Studio"', self.client("ctboss").get("/").data)
 
     def test_roles(self):
         with self.env():
@@ -144,7 +144,7 @@ class Access(WithApp):
             page = boss.get("/content").get_data(as_text=True)
             self.assertIn("Mine Builders", page)
             self.assertIn("Other Remodeling", page)
-            self.assertIn(b'aria-label="Content delivery"', boss.get("/").data)
+            self.assertIn(b'aria-label="Blog Studio"', boss.get("/").data)
             am = self.client("ctam")
             page = am.get("/content").get_data(as_text=True)
             self.assertIn("Mine Builders", page)

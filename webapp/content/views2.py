@@ -55,6 +55,16 @@ def ct_fact_add(cid):
     return _back(cid, "#facts")
 
 
+@app.route("/content/clients/<int:cid>/facts/questionnaire", methods=["POST"])
+@ct_required("admin", "am")
+def ct_facts_from_qn(cid):
+    _client_or_404(cid)
+    added, updated = F.from_questionnaires(cid, _me())
+    flash(f"Brought in {added} new and {updated} changed answer{'s' if added + updated != 1 else ''} as unverified facts."
+          if added or updated else "Nothing new: every confirmed answer is already in the facts sheet.", "ok")
+    return _back(cid, "#facts")
+
+
 @app.route("/content/facts/<int:fid>", methods=["POST"])
 @ct_required("admin", "am")
 def ct_fact_update(fid):

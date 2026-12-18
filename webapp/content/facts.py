@@ -7,14 +7,18 @@ Rules (decided 2026-12-18)
   AM in Keystone, an admin verifies them. Everything else can be verified by an admin or the client's AM.
 - Every verification, rejection and edit is recorded with who and when.
 """
+import re
+import time
+
 from webapp import db
 
-from .core import log, now
+from .core import ensure, log, now
 
 CATEGORIES = [("service", "Services"), ("area", "Service area"), ("business", "Business facts (years, projects)"),
               ("credential", "Licences, insurance, memberships, awards"), ("warranty", "Warranties and guarantees"),
               ("pricing", "Prices and financing"), ("process", "Process"), ("proof", "Proof and testimonials"),
-              ("people", "People"), ("contact", "Contact details"), ("voice", "Voice and words to avoid"), ("other", "Other")]
+              ("people", "People"), ("local", "Local knowledge"), ("faq", "Questions customers ask"),
+              ("contact", "Contact details"), ("voice", "Voice and words to avoid"), ("other", "Other")]
 CATEGORY_LABEL = dict(CATEGORIES)
 AM_ONLY = {"area", "business", "credential", "warranty", "pricing"}
 
@@ -75,3 +79,55 @@ def for_prompt(facts):
     for f in facts:
         lines.append(f"[F{f['id']}] ({f['category']}, {f['status'].upper()}) {f['label']}: {f['value']}")
     return "\n".join(lines) or "(no facts on file)"
+
+
+# ---------------------------------------------------------------- confirmed questionnaire answers (change 111)
+# A client's questionnaire answers, once the team has confirmed them in Questionnaires, come into the facts sheet as
+# unverified facts: the usual rule still applies (business facts need the AM), and only verified facts back a claim.
+QN_CATEGORY = {"projects": "proof", "process": "process", "costs": "pricing", "local": "local", "seasonal": "other",
+               "faq": "faq", "stories": "proof"}
+
+
+def qn_category(section, text):
+    if section == "team":
+        t = (text or "").lower()
+        if re.search(r"warrant|guarant", t):
+            return "warranty"
+        if re.search(r"licen[cs]|insur|certif|accredit|award|member|bond", t):
+            return "credential"
+        return "people"
+    return QN_CATEGORY.get(section, "other")
+
+
+def _confirmed_answers(client_id):
+    return [dict(r) for r in db.q(
+        """SELECT q.id AS qid, q.section, q.text, a.value, a.checked_by, a.checked_at, a.form_id
+           FROM qn_answers a JOIN qn_questions q ON q.id=a.question_id JOIN qn_forms f ON f.id=a.form_id
+           WHERE f.client_id=? AND a.checked_at IS NOT NULL AND q.removed=0 ORDER BY a.form_id, q.pos""", (client_id,))
+        if (r["value"] or "").strip()]
+
+
+def qn_pending(client_id):
+    """How many confirmed answers aren't in the facts sheet yet, or have changed since they came in."""
+    ensure()
+    have = {r["source_ref"]: r["value"] for r in for_client(client_id, include_rejected=True) if (r["source_ref"] or "").startswith("qn:")}
+    return sum(1 for a in _confirmed_answers(client_id) if have.get(f"qn:{a['qid']}") != a["value"].strip()[:2000])
+
+
+def from_questionnaires(client_id, by):
+    """Bring confirmed answers in: new ones are added, changed ones are updated (and go back to unverified)."""
+    ensure()
+    have = {r["source_ref"]: r for r in for_client(client_id, include_rejected=True) if (r["source_ref"] or "").startswith("qn:")}
+    added = updated = 0
+    for a in _confirmed_answers(client_id):
+        value, ref = a["value"].strip()[:2000], f"qn:{a['qid']}"
+        when = time.strftime("%d %b %Y", time.gmtime(a["checked_at"])).lstrip("0")
+        if ref in have:
+            if have[ref]["value"] != value:
+                edit(have[ref], value, by, "import")
+                updated += 1
+            continue
+        add(client_id, qn_category(a["section"], a["text"]), a["text"], value,
+            source=f"Questionnaire answer, confirmed by {a['checked_by']} on {when}", source_ref=ref, by=by)
+        added += 1
+    return added, updated

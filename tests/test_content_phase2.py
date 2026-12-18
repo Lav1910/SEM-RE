@@ -245,3 +245,31 @@ class Flow(WithApp):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QuestionnaireFacts(WithApp):
+    """Change 111: confirmed questionnaire answers come into the facts sheet, unverified, once each."""
+
+    def test_confirmed_answers_become_unverified_facts_once(self):
+        db, now = self.db, time.time()
+        fid = db.x("INSERT INTO qn_forms (client_id, status, created_at) VALUES (?, 'answered', ?)", (self.cid, now))
+        q1 = db.x("INSERT INTO qn_questions (form_id, section, pos, text) VALUES (?,?,?,?)", (fid, "team", 1, "What warranty do you give on decks?"))
+        q2 = db.x("INSERT INTO qn_questions (form_id, section, pos, text) VALUES (?,?,?,?)", (fid, "local", 2, "Which permit step takes longest?"))
+        q3 = db.x("INSERT INTO qn_questions (form_id, section, pos, text) VALUES (?,?,?,?)", (fid, "faq", 3, "Not confirmed yet"))
+        for q, v, checked in ((q1, "Ten years on workmanship", 1), (q2, "Structural review, about 3 weeks", 1), (q3, "Draft answer", 0)):
+            db.x("INSERT INTO qn_answers (question_id, form_id, value, saved_at, checked_by, checked_at) VALUES (?,?,?,?,?,?)",
+                 (q, fid, v, now, "p2boss@homebuildermarketers.com" if checked else None, now if checked else None))
+        with self.env():
+            boss = self.client("p2boss")
+            self.assertIn("2 confirmed questionnaire answers", boss.get(f"/content/clients/{self.cid}").get_data(as_text=True))
+            boss.post(f"/content/clients/{self.cid}/facts/questionnaire", data={"csrf": "t"})
+            boss.post(f"/content/clients/{self.cid}/facts/questionnaire", data={"csrf": "t"})  # again: no duplicates
+            rows = {r["source_ref"]: dict(r) for r in db.q("SELECT * FROM ct_facts WHERE client_id=? AND source_ref LIKE 'qn:%'", (self.cid,))}
+            self.assertEqual(set(rows), {f"qn:{q1}", f"qn:{q2}"})
+            self.assertEqual((rows[f"qn:{q1}"]["category"], rows[f"qn:{q1}"]["status"]), ("warranty", "unverified"))
+            self.assertEqual(rows[f"qn:{q2}"]["category"], "local")
+            self.assertNotIn("confirmed questionnaire answer", boss.get(f"/content/clients/{self.cid}").get_data(as_text=True))
+            db.x("UPDATE qn_answers SET value=? WHERE question_id=?", ("Twelve years on workmanship", q1))  # changed, then reconfirmed
+            boss.post(f"/content/clients/{self.cid}/facts/questionnaire", data={"csrf": "t"})
+            self.assertEqual(db.q("SELECT value FROM ct_facts WHERE source_ref=?", (f"qn:{q1}",), one=True)["value"], "Twelve years on workmanship")
+            self.assertEqual(db.q("SELECT COUNT(*) AS n FROM ct_facts WHERE source_ref LIKE 'qn:%'", one=True)["n"], 2)
