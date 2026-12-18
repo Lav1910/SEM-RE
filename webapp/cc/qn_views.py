@@ -283,6 +283,12 @@ def cc_qn_confirm(fid):
         ids = request.form.getlist("qid") or list(qn.answers(fid))
         n = qn.confirm(fid, ids, g.user["email"])
         data.log_change(f["client_id"], "qn_answers", fid, "confirmed", None, str(n), g.user["email"])
+        try:  # change 111: confirmed answers go straight into Blog Studio's facts sheet, unverified
+            from webapp.content import core as ct_core, facts as ct_facts
+            if ct_core.enabled():
+                ct_facts.from_questionnaires(f["client_id"], g.user["email"])
+        except Exception:  # noqa: BLE001  (the facts sheet can catch up with its own button; confirming must still work)
+            log.exception("questionnaire %s: couldn't bring answers into the facts sheet", fid)
     return redirect(url_for("cc_qn_form", fid=fid, tab="answers") + (f"#a{request.form.get('qid')}" if request.form.get("qid") else ""))
 
 

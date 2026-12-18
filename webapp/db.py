@@ -327,6 +327,16 @@ def init():
                     c.execute("UPDATE audits SET out_dir=? WHERE id=?", (cand, r["id"]))
 
 
+
+def ensure_schema(ddl):
+    """Create extra tables for an optional module (content module, change 100). Same {pk}/{real}/{blob} placeholders as SCHEMA."""
+    if PG:
+        for stmt in [s.strip() for s in ddl.format(pk="SERIAL PRIMARY KEY", real="DOUBLE PRECISION", blob="BYTEA").split(";") if s.strip()]:
+            _run_pg(stmt, (), False)
+        return
+    with connect() as c:
+        c.executescript(ddl.format(pk="INTEGER PRIMARY KEY AUTOINCREMENT", real="REAL", blob="BLOB"))
+
 # ---------------------------------------------------------------- per-page read memo (change 82)
 # Within one page request the same read often runs several times (the newest audit for the menu, each client's AEO
 # score...). On Vercel every read is a network trip to Postgres, so a page request remembers its reads until it ends.
@@ -415,7 +425,8 @@ def _has_serial(sql):
     t = sql.split("INTO", 1)[1].strip().split()[0].lower() if "INTO" in sql.upper() else ""
     return t in ("users", "login_codes", "security_log", "feedback", "todos", "api_tokens", "agent_log",
                  "cc_people", "cc_clients", "cc_scope", "cc_rules", "cc_deliverables", "cc_flags", "cc_sync", "cc_notes", "cc_history",
-                 "cc_clickup_writes", "qn_forms", "qn_research", "qn_questions")
+                 "cc_clickup_writes", "qn_forms", "qn_research", "qn_questions") \
+        or (t.startswith("ct_") and t != "ct_client_settings")  # change 100: content module tables all have a serial id
 
 
 def upsert(table, data, keys):

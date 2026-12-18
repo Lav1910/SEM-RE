@@ -73,6 +73,11 @@
   <a class="rail-item {{ 'on' if request.endpoint and request.endpoint.startswith('cc_qn') }}" href="{{ url_for('cc_qn') }}" aria-label="Questionnaires" title="Questionnaires: content questions for each client">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5H6.8A1.8 1.8 0 0 0 5 6.3v13.4c0 1 .8 1.8 1.8 1.8h10.4c1 0 1.8-.8 1.8-1.8V6.3c0-1-.8-1.8-1.8-1.8h-1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><rect x="8.5" y="3" width="7" height="3.2" rx="1.1" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 11.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="17.4" r=".95" fill="currentColor"/></svg><span>Questions</span></a>
   {% endif %}
+  {% if ct_can_open() %}
+  {# change 111: Blog Studio, research, write and publish client blogs (a pen nib) #}
+  <a class="rail-item {{ 'on' if request.endpoint and request.endpoint.startswith('ct_') }}" href="{{ url_for('ct_home') }}" aria-label="Blog Studio" title="Blog Studio: research, write and publish client blogs">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l5.6 6.4-2.2 8.2H8.6L6.4 9.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 3.6v7.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12.2" r="1.45" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 20.8h7.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Blogs</span></a>
+  {% endif %}
   <div class="rail-bottom">
     <a class="rail-item {{ 'on' if request.endpoint == 'account' }}" href="{{ url_for('account') }}" title="{{ g.user.name }} · Account and sign out">
       {% if g.user.avatar_at %}<img class="avatar avatar-img" src="{{ url_for('avatar', uid=g.user.id, v=g.user.avatar_at|int) }}" alt="">{% else %}<span class="avatar">{{ g.user.name[:1]|upper }}</span>{% endif %}<span>Account</span></a>

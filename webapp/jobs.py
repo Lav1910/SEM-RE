@@ -347,7 +347,7 @@ def _worker():
 def start():
     """Normal servers: background worker threads. Does nothing on serverless hosts."""
     global _started
-    if _started or SERVERLESS:
+    if _started or SERVERLESS or os.environ.get("HBM_NO_JOBS") == "1":  # change 100: the content staging app runs no background jobs
         return
     _started = True
     db.x("UPDATE audits SET lease_until=NULL WHERE status IN ('queued','running')")  # restarted: pick up where we left off
