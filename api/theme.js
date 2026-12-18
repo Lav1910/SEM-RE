@@ -4,6 +4,9 @@
 // and Google Fonts. Third-party scripts, trackers, chat widgets, XHR to other sites and off-site navigations are blocked.
 // Python checks the address resolves to a public IP before calling. Nothing is clicked, typed or submitted.
 const crypto = require("crypto");
+// Chromium's system libraries (libnss3 and others) are unpacked only when it knows it's on Lambda's Node 22 image; Vercel
+// doesn't always say so, and then the browser fails to start ("Failed to launch the browser process!"). Set before loading.
+process.env.AWS_LAMBDA_JS_RUNTIME = process.env.AWS_LAMBDA_JS_RUNTIME || "nodejs22.x";
 const chromium = require("@sparticuz/chromium");
 const puppeteer = require("puppeteer-core");
 const extractTheme = require("./_theme-extract");
@@ -55,8 +58,9 @@ module.exports = async (req, res) => {
     const report = await page.evaluate(extractTheme);
     send(200, { ok: true, report });
   } catch (e) {
-    const why = String((e && e.message) || e).split("\n")[0].slice(0, 200);
-    console.error("theme read failed for", target.hostname, why);
+    const full = String((e && e.message) || e);
+    console.error("theme read failed for", target.hostname, full.slice(0, 1500));  // Chromium's reason is on the later lines
+    const why = full.replace(/\s+/g, " ").slice(0, 300);
     send(502, { ok: false, error: why });
   } finally {
     if (browser) await browser.close();
