@@ -1,0 +1,58 @@
+/* change 102: the left rail, calmer.
+   - a little wider (84px) so every label, "Campaigns" included, fits on one line with room around it
+   - smaller labels, more air between items
+   - the highlight is a rounded pill behind the icon only (not a square around icon and label):
+     it fades in on hover, lifts 1px, and the current page's pill is HBM teal
+   The rail is dark in every look (teal, glass, graphite), so it uses white and teal tints throughout.
+   Selectors start with "html body" so they win over the older per-look rail rules without !important. */
+
+@media (min-width: 861px) {
+  body.has-rail { padding-left:84px; }
+  html body.has-rail .rail { width:84px; padding:calc(18px + env(safe-area-inset-top, 0px)) 6px 16px; gap:8px; }
+  html body.has-rail .rail .rail-logo { padding:0 0 14px; }
+  html body.has-rail .rail .rail-bottom { gap:8px; }
+}
+
+html body.has-rail .rail .rail-item {
+  position:relative; gap:5px; padding:2px 0 4px; border-radius:0; width:100%;
+  background:none; box-shadow:none; color:rgba(236, 241, 241, .64);
+  font:500 11px/1.25 var(--font); letter-spacing:.01em; white-space:nowrap;
+  transition:color .18s ease;
+}
+html body.has-rail .rail .rail-item svg {
+  box-sizing:border-box; width:52px; height:32px; padding:5px 15px; border-radius:16px;
+  background:transparent; overflow:visible; filter:none;
+  transition:background-color .22s ease, box-shadow .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1);
+}
+html body.has-rail .rail .rail-item > .avatar { transition:box-shadow .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
+
+/* hover: a soft pill fades in and the icon lifts a touch */
+html body.has-rail .rail .rail-item:hover { background:none; color:#F2F7F7; }
+html body.has-rail .rail .rail-item:hover svg { background:rgba(255, 255, 255, .10); transform:translateY(-1px); }
+html body.has-rail .rail .rail-item:hover > .avatar { box-shadow:0 0 0 3px rgba(255, 255, 255, .14); transform:translateY(-1px); }
+
+/* the page you're on: a teal pill and a slightly stronger label */
+html body.has-rail .rail .rail-item.on { background:none; box-shadow:none; color:#FFFFFF; font-weight:600; }
+html body.has-rail .rail .rail-item.on svg { background:rgba(63, 214, 216, .22); box-shadow:inset 0 0 0 1px rgba(63, 214, 216, .38); color:#E6FFFF; filter:none; }
+html body.has-rail .rail .rail-item.on > .avatar { box-shadow:0 0 0 2px #3FD6D8; }
+
+/* pressing: the pill gives a little */
+html body.has-rail .rail .rail-item:active svg { transform:scale(.95); }
+
+/* keyboard: the ring goes around the pill, not the whole tile */
+html body.has-rail .rail .rail-item:focus-visible { outline:none; }
+html body.has-rail .rail .rail-item:focus-visible svg { box-shadow:0 0 0 2px #3FD6D8; }
+html body.has-rail .rail .rail-item:focus-visible > .avatar { box-shadow:0 0 0 2px #3FD6D8; }
+
+/* phones: the rail is a bottom bar, so smaller pills that fit eight across */
+@media (max-width: 860px) {
+  html body.has-rail .rail { gap:0; justify-content:space-between; }
+  html body.has-rail .rail .rail-bottom { gap:0; }
+  html body.has-rail .rail .rail-item { flex:1 1 auto; width:auto; min-width:0; padding:2px 1px; font-size:9.5px; letter-spacing:0; }
+  html body.has-rail .rail .rail-item svg { width:40px; height:28px; padding:4px 9px; border-radius:14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body.has-rail .rail .rail-item, html body.has-rail .rail .rail-item svg, html body.has-rail .rail .rail-item > .avatar { transition:none; }
+  html body.has-rail .rail .rail-item:hover svg, html body.has-rail .rail .rail-item:hover > .avatar, html body.has-rail .rail .rail-item:active svg { transform:none; }
+}
