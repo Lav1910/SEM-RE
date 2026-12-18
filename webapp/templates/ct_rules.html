@@ -1,0 +1,9 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}Writing rules{% endblock %}
+{% block ct_h1 %}Writing rules{% endblock %}
+{% block ct_sub %}What every blog and GBP post is edited and checked against. {% if current %}Approved by {{ S.approved_by }} on {{ fmt_date(S.approved_at, True) }}.{% elif S.status == 'approved' %}Changed since it was approved: needs approving again.{% else %}Draft: waiting for Lav's approval.{% endif %}{% endblock %}
+{% block ct_meta %}{% if ct_role == 'admin' and not current and html %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="approve"><button class="btn btn-primary btn-small" type="submit">Approve this version</button></form>{% endif %}{% endblock %}
+{% block ct %}
+<section class="card ct-rules">{% if html %}{{ html|safe }}{% else %}<p class="muted">The rules file is missing (docs/content-writing-rules.md).</p>{% endif %}
+<p class="small muted">Version {{ sha }}. Edit docs/content-writing-rules.md to change it; a changed file needs approving again.</p></section>
+{% endblock %}

@@ -66,6 +66,10 @@
   <a class="rail-item {{ 'on' if request.endpoint and request.endpoint.startswith('cc_') }}" href="{{ url_for('cc_portfolio') }}" aria-label="SEO Delivery Command Center" title="SEO Delivery Command Center">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 17l4-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/><path d="M4 20.5h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Delivery</span></a>
   {% endif %}
+  {% if ct_can_open() %}
+  <a class="rail-item {{ 'on' if request.endpoint and request.endpoint.startswith('ct_') }}" href="{{ url_for('ct_home') }}" aria-label="Content delivery" title="Content delivery: blogs and GBP posts">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L18 7v13.5H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 11h6M9 14.5h6M9 18h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M14 3.5V7h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Content</span></a>
+  {% endif %}
   <div class="rail-bottom">
     <a class="rail-item {{ 'on' if request.endpoint == 'account' }}" href="{{ url_for('account') }}" title="{{ g.user.name }} · Account and sign out">
       {% if g.user.avatar_at %}<img class="avatar avatar-img" src="{{ url_for('avatar', uid=g.user.id, v=g.user.avatar_at|int) }}" alt="">{% else %}<span class="avatar">{{ g.user.name[:1]|upper }}</span>{% endif %}<span>Account</span></a>

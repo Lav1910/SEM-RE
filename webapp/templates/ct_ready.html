@@ -1,0 +1,14 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}Ready to post{% endblock %}
+{% block ct_h1 %}Ready to post{% endblock %}
+{% block ct_sub %}Approved blogs and GBP posts waiting to be posted. Post exactly the approved version, then paste the live URL. Nothing is ever posted automatically.{% endblock %}
+{% block ct %}
+<section class="card">
+{% if rows %}
+  <table class="cc-table"><thead><tr><th scope="col">Client</th><th scope="col">Item</th><th scope="col">Due</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.client }}</td><td>{{ KIND_ONE[r.kind] }}: {{ r.title or '—' }}</td><td>{{ fmt_date(r.due) }}</td></tr>{% endfor %}</tbody></table>
+{% else %}
+  <p class="muted">Nothing is waiting to be posted. Approved items land here once the approval workflow is on (Phase 3).</p>
+{% endif %}
+</section>
+{% endblock %}

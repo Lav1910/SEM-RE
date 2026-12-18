@@ -98,7 +98,7 @@ def latest_audit():
 
 
 # change 50: machine endpoints for AI agents: bearer tokens, no cookies, no form CSRF (they never use a session)
-API_PATHS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/")
+API_PATHS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/", "/content/api/")  # change 100: drafting outside the app
 
 
 OLD_HOSTS = {h.strip().lower() for h in os.environ.get("HBM_OLD_HOSTS", "hbm-ai-visibility.vercel.app").split(",") if h.strip()}
@@ -2044,3 +2044,5 @@ def create_app():
 
 from . import bulk, todo, mcp  # noqa: E402,F401  (Bulk Analysis, To-do and AI agent (MCP) routes)
 from .cc import views as _cc_views  # noqa: E402,F401  (change 64: SEO Delivery Command Center, behind HBM_COMMAND_CENTER)
+from .content import views as _ct_views  # noqa: E402,F401  (change 100: content module, behind HBM_CONTENT)
+from .content import views2 as _ct_views2  # noqa: E402,F401  (change 100 phase 2: facts, topics, drafting)
