@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_cc.html" as m %}
+{% block theme %}{{ super() }} ks{% endblock %}
+{% block tail_css %}<link rel="stylesheet" href="{{ url_for('static', filename='keystone.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='ct.css') }}">{% endblock %}
+{% block title %}{% block ct_title %}Content{% endblock %} · Content · Keystone{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300&family=IBM+Plex+Mono:wght@400&display=swap"><link rel="stylesheet" href="{{ url_for('static', filename='cc.css') }}"><script src="{{ url_for('static', filename='cc-logos.js') }}" defer></script>{% endblock %}
+{% block sidebar %}
+<nav class="side cc-side" aria-label="Content">
+  <a class="wm ks-wm" href="{{ url_for('ct_home') }}" aria-label="Keystone by HBM"><span class="ks-name" aria-hidden="true">keystone<span class="ks-dot">.</span></span><span class="ks-by" aria-hidden="true"><i></i><span>BY HBM</span></span></a>
+  <div class="side-group">Content</div>
+  {% if ct_role in ('admin', 'am') %}<a class="side-link {{ 'on' if ct_tab in ('ct_home', 'ct_client') }}" href="{{ url_for('ct_home') }}">All clients</a>{% endif %}
+  {% if ct_role in ('admin', 'developer') %}<a class="side-link {{ 'on' if ct_tab == 'ct_ready' }}" href="{{ url_for('ct_ready') }}">Ready to post</a>{% endif %}
+  {% if ct_role in ('admin', 'am') %}<a class="side-link {{ 'on' if ct_tab == 'ct_rules' }}" href="{{ url_for('ct_rules') }}">Writing rules</a>{% endif %}
+  {% if ct_role == 'admin' %}
+  <div class="side-group">Set up</div>
+  <a class="side-link {{ 'on' if ct_tab == 'ct_team' }}" href="{{ url_for('ct_team') }}">Team and roles</a>
+  <a class="side-link {{ 'on' if ct_tab == 'ct_settings' }}" href="{{ url_for('ct_settings') }}">AI models and costs</a>
+  {% endif %}
+  {% if ct_role in ('admin', 'am') %}{% set nav = ct_nav() %}{% if nav %}
+  <div class="side-group">Clients</div>
+  {% for cl in nav %}
+  <a class="side-link side-client {{ 'on' if cl.id == (ct_client_id or 0) }}" href="{{ url_for('ct_client', cid=cl.id) }}"><svg class="folder" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25c0-.83.67-1.5 1.5-1.5h3.1l1.4 1.5h5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5h-9.5c-.83 0-1.5-.67-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="cn">{{ cl.name }}</span></a>
+  {% endfor %}{% endif %}{% endif %}
+</nav>
+{% endblock %}
+{% block body %}
+<div class="cc ct" data-role="{{ ct_role }}">
+  {% block ct_header %}
+  <section class="card cc-headcard">
+    <div class="hc-main">
+      <span class="eyebrow-sm">Content delivery</span>
+      <h1>{% block ct_h1 %}Content{% endblock %}</h1>
+      <p class="sub">{% block ct_sub %}{% endblock %}</p>
+    </div>
+    <div class="hc-acts">{% if ct_role != 'admin' %}<span class="view-pill">{{ ROLE_LABEL[ct_role] }}</span>{% endif %}{% block ct_meta %}{% endblock %}</div>
+  </section>
+  {% endblock %}
+  {% block ct %}{% endblock %}
+</div>
+{% endblock %}

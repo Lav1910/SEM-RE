@@ -99,7 +99,8 @@ def latest_audit():
 
 # change 50: machine endpoints for AI agents: bearer tokens, no cookies, no form CSRF (they never use a session)
 API_PATHS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/",
-             "/delivery/clickup/webhook")  # change 101: ClickUp live updates (signed, no session)
+             "/delivery/clickup/webhook",  # change 101: ClickUp live updates (signed, no session)
+             "/content/api/")  # change 100: drafting outside the app (bearer token)
 
 
 OLD_HOSTS = {h.strip().lower() for h in os.environ.get("HBM_OLD_HOSTS", "hbm-ai-visibility.vercel.app").split(",") if h.strip()}
@@ -2047,3 +2048,4 @@ def create_app():
 
 from . import bulk, todo, mcp  # noqa: E402,F401  (Bulk Analysis, To-do and AI agent (MCP) routes)
 from .cc import views as _cc_views  # noqa: E402,F401  (change 64: SEO Delivery Command Center, behind HBM_COMMAND_CENTER)
+from .content import views as _ct_views  # noqa: E402,F401  (change 100: content module, behind HBM_CONTENT)

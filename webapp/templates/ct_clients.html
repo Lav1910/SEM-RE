@@ -1,0 +1,57 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}All clients{% endblock %}
+{% block ct_h1 %}All clients{% endblock %}
+{% block ct_sub %}Blogs and Google Business Profile posts owed in {{ month_label(month, True) }}, from Keystone's scope. Green only when everything owed is live and checked. Red means two or more items are behind their target dates, one is a week late, or the month ended short.{% endblock %}
+{% block ct_meta %}{{ total }} active client{{ 's' if total != 1 }}{% endblock %}
+{% block ct %}
+<div class="cc-stats ct-stats">
+  {% for key, label in (('red', 'Behind'), ('amber', 'In progress'), ('green', 'All live and checked'), ('grey', "Can't judge")) %}
+  <a class="cc-stat{{ ' on' if f.colour == key }}" href="{{ url_for('ct_home', colour='' if f.colour == key else key, am=f.am, tier=f.tier, needs=f.needs, q=f.q) }}">
+    <span class="n">{{ counts[key] }}</span><span class="l"><span class="st {{ key }}" aria-hidden="true">{{ m.icon(key if key != 'grey' else 'paused') }}</span>{{ label }}</span></a>
+  {% endfor %}
+</div>
+
+<form class="cc-filters" method="get" id="ctf">
+  <label class="ccf-f"><span class="ccf-l">Search</span><input type="search" name="q" value="{{ f.q }}" placeholder="Client or domain"></label>
+  <label class="ccf-f"><span class="ccf-l">Account manager</span><select name="am"><option value="">Any AM</option><option value="none" {{ 'selected' if f.am=='none' }}>No AM named</option>{% for pid, name in ams %}<option value="{{ pid }}" {{ 'selected' if f.am==pid|string }}>{{ name }}</option>{% endfor %}</select></label>
+  <label class="ccf-f"><span class="ccf-l">Status</span><select name="colour"><option value="">Any</option>{% for key, label in (('red','Behind'),('amber','In progress'),('green','All live and checked'),('grey',"Can't judge")) %}<option value="{{ key }}" {{ 'selected' if f.colour==key }}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="ccf-f"><span class="ccf-l">Plan</span><select name="tier"><option value="">Any plan</option>{% for t in tiers %}<option {{ 'selected' if f.tier==t }}>{{ t }}</option>{% endfor %}<option value="none" {{ 'selected' if f.tier=='none' }}>Plan not set</option></select></label>
+  <label class="ccf-chk"><input type="checkbox" name="needs" value="1" {{ 'checked' if f.needs }}> Needs my approval</label>
+  {% if f.am or f.colour or f.tier or f.needs or f.q %}<a href="{{ url_for('ct_home') }}" class="small">Clear filters</a>{% endif %}
+  <span class="count">{{ rows|length }} shown · behind first</span>
+  <noscript><button class="btn btn-small" type="submit">Apply</button></noscript>
+</form>
+<script>(function(){var f=document.getElementById('ctf');f.querySelectorAll('select,input[type=checkbox]').forEach(function(el){el.addEventListener('change',function(){f.submit()})});})();</script>
+
+<div class="cc-tiles ct-tiles">
+  {% for r in rows %}{% set lg = L.get(r.c.id) %}{% set mv = r.mv %}
+  <a class="ctile {{ mv.colour if mv.colour != 'grey' else 'paused' }}" href="{{ url_for('ct_client', cid=r.c.id) }}" title="{{ mv.reason }}">
+    <div class="tile-logo" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">
+      {% if lg and lg.has %}<img src="{{ url_for('ct_logo', cid=r.c.id, v=lg.v) }}" alt="{{ r.c.name }} logo" loading="lazy"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span class="tile-initials" data-name="{{ r.c.name }}" aria-hidden="true">{{ r.initials }}</span>{% endif %}
+      <span class="tile-health st {{ mv.colour }}">{{ m.icon(mv.colour if mv.colour != 'grey' else 'paused') }}<span class="sr-only">{{ mv.colour }}</span></span>
+    </div>
+    <div class="tile-body">
+      <div class="tile-name">{{ r.c.name }}</div>
+      <div class="tile-meta">{{ r.c.package or 'Plan not set' }} · {{ r.am or 'No AM named' }}</div>
+      <table class="ct-counts" aria-label="This month">
+        <thead><tr><th></th><th scope="col">Owed</th><th scope="col">Approved</th><th scope="col">Live</th></tr></thead>
+        <tbody>
+        {% for kind, label in KINDS %}{% set k = mv.kinds[kind] %}
+        <tr><th scope="row">{{ label }}</th>
+          {% if k.state == 'owed' %}<td>{{ k.owed }}</td><td>{{ k.approved }}</td><td class="{{ 'full' if k.checked >= k.owed else ('late' if k.late else '') }}" title="{{ k.late }} past due">{{ k.live }}</td>
+          {% else %}<td colspan="3" class="dash">{{ {'scope_missing': 'Scope missing', 'not_owed': 'Not in plan', 'pre_launch': 'Before launch', 'not_tracked': 'Not tracked yet'}[k.state] }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if mv.colour != 'grey' %}<div class="ct-behind{{ ' none' if not mv.behind }}"><b>{{ mv.behind }}</b> item{{ 's' if mv.behind != 1 }} behind</div>{% endif %}
+      <div class="tile-status {{ mv.colour if mv.colour != 'grey' else 'paused' }}">{{ m.icon(mv.colour if mv.colour != 'grey' else 'paused') }}<span>{{ mv.reason }}</span></div>
+      {% if r.needs %}<div class="ct-needs">{{ r.needs }} waiting on your approval</div>{% endif %}
+    </div>
+  </a>
+  {% else %}
+  <p class="muted">No clients match these filters.</p>
+  {% endfor %}
+</div>
+<p class="small muted">Live counts include posts Keystone verified on the site or the Business Profile, even when they weren't made here. "Approved" counts only work approved in this module.</p>
+{% endblock %}

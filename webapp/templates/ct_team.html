@@ -1,0 +1,36 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}Team and roles{% endblock %}
+{% block ct_h1 %}Team and roles{% endblock %}
+{% block ct_sub %}Who can use the content module and what they can do. Admins are the Delivery owners, set on the server. Everyone else gets one role here.{% endblock %}
+{% block ct %}
+<section class="card">
+  <h2>Roles</h2>
+  <table class="cc-table">
+    <thead><tr><th scope="col">Role</th><th scope="col">Can</th></tr></thead>
+    <tbody>
+      <tr><td><b>Admin</b></td><td>Everything: settings, facts sheets, models and costs. {{ admins|join(', ') or 'Nobody is set (COMMAND_CENTER_EMAILS).' }}</td></tr>
+      <tr><td><b>Account manager</b></td><td>Their own clients: review, approve and edit drafts.</td></tr>
+      <tr><td><b>Developer</b></td><td>Ready to post: posts approved items and pastes the live URL.</td></tr>
+      <tr><td><b>Client</b></td><td>Only their own content queue and history; approve or send back. Never costs, other clients, internal notes or ClickUp. (Client logins arrive in Phase 3.)</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>People</h2>
+  {% if members %}
+  <table class="cc-table"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Scope</th><th></th></tr></thead>
+  <tbody>{% for mb in members %}<tr><td>{{ mb.name }}<span class="cc-sub">{{ mb.email }}</span></td><td>{{ ROLE_LABEL[mb.role] }}</td>
+    <td>{% if mb.role == 'am' %}Clients where {{ mb.person or '?' }} is the AM{% elif mb.role == 'client' %}{{ mb.client or '?' }}{% else %}All clients{% endif %}</td>
+    <td><form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ mb.id }}"><button class="link-btn" type="submit">Remove</button></form></td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">Nobody yet besides the admins.</p>{% endif %}
+  <h3>Add or change someone</h3>
+  <form method="post" class="ct-form">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="add">
+    <label class="ccf-f"><span class="ccf-l">Email (they must have signed in once)</span><input type="email" name="email" required></label>
+    <label class="ccf-f"><span class="ccf-l">Role</span><select name="role">{% for k, lab in roles %}<option value="{{ k }}">{{ lab }}</option>{% endfor %}</select></label>
+    <label class="ccf-f"><span class="ccf-l">For an AM: which AM</span><select name="person_id"><option value="">—</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+    <label class="ccf-f"><span class="ccf-l">For a client login: which client</span><select name="client_id"><option value="">—</option>{% for cl in clients %}<option value="{{ cl.id }}">{{ cl.name }}</option>{% endfor %}</select></label>
+    <button class="btn btn-primary btn-small" type="submit">Save</button>
+  </form>
+</section>
+{% endblock %}
