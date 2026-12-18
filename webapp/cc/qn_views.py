@@ -68,7 +68,15 @@ def cc_qn_client(cid):
     forms = qn.forms_for(cid)
     counts = {r["form_id"]: r["n"] for r in db.q("SELECT form_id, COUNT(*) AS n FROM qn_questions WHERE removed=0 GROUP BY form_id")}
     th = qtheme.get(cid)
-    return render_template("cc_qn_client.html", c=c, forms=forms, counts=counts, L=logos(), owner=_owner(), fmt_ago=_fmt_ago,
+    sf = qn.latest_shareable(cid)
+    share = None
+    if sf:
+        n = len(qn.questions(sf["id"]))
+        state = qn.link_state(sf) if sf["token"] else None
+        link = _client_link(sf) if state == "ok" else None
+        share = {"f": sf, "n": n, "state": state, "link": link, "message": qn.share_message(c, n, link) if link else "",
+                 "shown": qn.display_status(sf, len(qn.answers(sf["id"])))}
+    return render_template("cc_qn_client.html", share=share, open_share=request.args.get("share") == "1", c=c, forms=forms, counts=counts, L=logos(), owner=_owner(), fmt_ago=_fmt_ago,
                            STATUS=qn.STATUS_LABELS, spent=qn.month_spend(cid), S=qn.settings(), cc_client_id=cid,
                            th=th, t=qtheme.theme_for(cid), fonts=sorted(set(qtheme.GOOGLE_FONTS.values())), can_read=bool(qtheme.service_url()))
 
@@ -105,7 +113,7 @@ def cc_qn_preview(cid):
     c = _client(cid)
     g.frame_self = True
     t = qtheme.theme_for(cid)
-    latest = db.q("SELECT id FROM qn_forms WHERE client_id=? AND status='draft' ORDER BY created_at DESC", (cid,), one=True)
+    latest = qn.latest_shareable(cid)  # the newest draft or sent questionnaire, so the preview shows its real questions
     qs = qn.questions(latest["id"]) if latest else []
     sample = not qs
     if sample:
@@ -150,6 +158,7 @@ def cc_qn_form(fid):
     return render_template("cc_qn_form.html", f=f, c=c, tab=tab, research=research, qs=qs, labels=labels, draft=draft_note,
                            ans=ans, link=_client_link(f), shown=qn.display_status(f, len(ans)), link_state=qn.link_state(f) if f["token"] else None,
                            answers_text=qn.answers_text(f, c) if ans or f.get("photos_url") else "",
+                           share_message=qn.share_message(c, len([q for q in qs if not q["removed"]]), _client_link(f) or ""),
                            inp=f["inputs_j"], live=[q for q in qs if not q["removed"]],
                            SECTIONS=qn.SECTIONS, KINDS=qn.KINDS, STATUS=qn.STATUS_LABELS, owner=_owner(), fmt_ago=_fmt_ago,
                            L=logos(), estimate=qn.estimate(f["inputs_j"]), spent=qn.month_spend(f["client_id"]), S=qn.settings(),
@@ -237,7 +246,10 @@ def _client_link(f):
 def cc_qn_link(fid):
     """Publish, close or replace the client's private link."""
     f = _form(fid)
-    back = redirect(url_for("cc_qn_form", fid=fid, tab=request.form.get("tab") or "send"))
+    if request.form.get("back") == "client":  # the Share with client button on the client's page
+        back = redirect(url_for("cc_qn_client", cid=f["client_id"], share="1") + "#theme")
+    else:
+        back = redirect(url_for("cc_qn_form", fid=fid, tab=request.form.get("tab") or "send"))
     if _owner_only():
         return back
     act = request.form.get("act")

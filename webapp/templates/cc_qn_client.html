@@ -20,8 +20,32 @@
       <h2>Form theme</h2>
       <p class="small muted">{% if th and th.read_at %}Read from {{ t.read_from or c.domain }} {{ fmt_ago(th.read_at) }} by {{ th.read_by }}{% if th.edited_by %}, adjusted by {{ th.edited_by }} {{ fmt_ago(th.edited_at) }}{% endif %}.{% elif th %}Set by {{ th.edited_by }} {{ fmt_ago(th.edited_at) }}.{% else %}Not read yet: the preview uses Keystone's default look. Read {{ c.domain or 'the website' }} to use {{ c.name }}'s own colours and fonts.{% endif %}</p>
     </div>
-    {% if owner %}<form method="post" action="{{ url_for('cc_qn_theme', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="read">
-      <button class="btn btn-ghost btn-small" {{ 'disabled' if not can_read or not c.domain }} title="{{ '' if can_read else 'Runs on live Keystone' }}">{{ 'Read again from website' if th else 'Read from website' }}</button></form>{% endif %}
+    <div class="qn-theme-acts">
+      {% if owner %}<form method="post" action="{{ url_for('cc_qn_theme', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="read">
+        <button class="btn btn-ghost btn-small" {{ 'disabled' if not can_read or not c.domain }} title="{{ '' if can_read else 'Runs on live Keystone' }}">{{ 'Read again from website' if th else 'Read from website' }}</button></form>{% endif %}
+      <button type="button" class="btn btn-primary btn-small qn-share-btn" aria-expanded="{{ 'true' if open_share else 'false' }}" aria-controls="qn-share">Share with client</button>
+    </div>
+  </div>
+  <div class="qn-share" id="qn-share" {{ '' if open_share else 'hidden' }}>
+    {% if not share %}
+      <p><b>Nothing to share yet.</b> {% if owner %}Start a questionnaire with <b>New questionnaire</b> above; once its questions are ready, you can share it from here.{% else %}An owner needs to make a questionnaire for {{ c.name }} first.{% endif %}</p>
+    {% elif share.state == 'ok' %}
+      <div class="qn-share-head"><b>{{ c.name }}'s questionnaire link</b><span class="qn-status s-{{ share.shown }}">{{ STATUS.get(share.shown, share.shown) }}</span>
+        <span class="small muted">{{ share.n }} questions · works until {{ cc_fmt_ts(share.f.expires_at) }} · no login needed</span></div>
+      <div class="qn-link"><input id="qn-share-link" value="{{ share.link }}" readonly aria-label="Client link"><button type="button" class="btn btn-primary btn-small" data-copy="#qn-share-link">Copy link</button>
+        <a class="btn btn-ghost btn-small" href="{{ share.link }}" target="_blank" rel="noopener">Open as the client sees it</a></div>
+      <label class="ccf-f qn-msg"><span class="ccf-l">Message to send with it (edit freely)</span><textarea id="qn-share-msg" rows="7">{{ share.message }}</textarea></label>
+      <div class="qn-buttons qn-left"><button type="button" class="btn btn-ghost btn-small" data-copy="#qn-share-msg">Copy message</button>
+        <a class="link-btn" href="{{ url_for('cc_qn_form', fid=share.f.id, tab='send') }}">Link activity and settings</a></div>
+    {% elif share.f.status == 'draft' %}
+      <p><b>{{ share.n }} questions are ready to share.</b> Sharing publishes them with {{ c.name }}'s form theme above and makes a private link (no login, {{ S.expiry_days }} days). After that the questions can't be edited. <a href="{{ url_for('cc_qn_form', fid=share.f.id, tab='questions') }}">Review the questions</a></p>
+      {% if owner %}<form method="post" action="{{ url_for('cc_qn_link', fid=share.f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="publish"><input type="hidden" name="back" value="client">
+        <button class="btn btn-primary btn-small">Publish and share</button></form>{% else %}<p class="small muted">An owner needs to publish it.</p>{% endif %}
+    {% else %}
+      <p><b>The last link {{ 'expired' if share.state == 'expired' else 'was closed' }}.</b> {% if owner %}Reopen it with a new link to share it again.{% endif %}</p>
+      {% if owner %}<form method="post" action="{{ url_for('cc_qn_link', fid=share.f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="new"><input type="hidden" name="back" value="client">
+        <button class="btn btn-primary btn-small">Make a new link and share</button></form>{% endif %}
+    {% endif %}
   </div>
   <div class="qn-swatches">
     {% for k, lab in [('primary', 'Buttons'), ('deep', 'Top band'), ('ink', 'Text'), ('bg', 'Background')] %}
@@ -65,6 +89,16 @@
 </section>
 <script>
 (function () {
+  var sb = document.querySelector('.qn-share-btn'), sp = document.getElementById('qn-share');
+  if (sb) sb.addEventListener('click', function () { var open = sp.hidden; sp.hidden = !open; sb.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) sp.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.querySelector(b.dataset.copy), t = el.value, label = b.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied'; },
+        function () { el.select(); document.execCommand('copy'); b.textContent = 'Copied'; });
+      setTimeout(function () { b.textContent = label; }, 1800);
+    });
+  });
   var fr = document.getElementById('qn-frame');
   document.querySelectorAll('.qn-pvbar [data-w]').forEach(function (b) {
     b.addEventListener('click', function () { fr.style.width = b.dataset.w; document.querySelectorAll('.qn-pvbar [data-w]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
