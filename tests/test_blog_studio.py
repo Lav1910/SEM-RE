@@ -40,7 +40,6 @@ class Publishing(WithApp):
             boss = self.client("p2boss")
             boss.post(f"/content/items/{iid}/finalise", data={"csrf": "t"})
             self.assertIsNone(self.db.q("SELECT finalised_n FROM ct_items WHERE id=?", (iid,), one=True)["finalised_n"])
-            boss.post(f"/content/items/{iid}/edit", data={"csrf": "t", "slug": "Deck Permits!", "only": "slug"})
             boss.post(f"/content/items/{iid}/media", data={"csrf": "t", "source": "url", "url": "https://fact.example/deck.jpg", "role": "featured", "alt": "A deck"})
             boss.post(f"/content/items/{iid}/finalise", data={"csrf": "t"})
             r = self.db.q("SELECT slug, finalised_n, finalised_by, stage FROM ct_items WHERE id=?", (iid,), one=True)
