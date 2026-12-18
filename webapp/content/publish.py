@@ -195,7 +195,7 @@ def ai_image(item, client, by, prompt):
     imgs = res.get("images") or []
     if not imgs:
         raise PublishError("The image model didn't return an image.")
-    return add_media(item, client["id"], "ai", by, name="AI illustration", data=imgs[0], mime="image/png",
+    return add_media(item, client["id"], "ai", by, name="AI illustration", data=imgs[0], mime=res.get("mime") or "image/png",
                      alt="Illustration: " + prompt[:200], cost=res.get("cost"))
 
 
