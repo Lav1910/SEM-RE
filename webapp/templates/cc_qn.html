@@ -1,0 +1,34 @@
+{% extends "cc_base.html" %}
+{% import "_cc.html" as m %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='cc-qn.css') }}">{% endblock %}
+{% block cc_title %}Questionnaires{% endblock %}
+{% block cc_h1 %}Questionnaires{% endblock %}
+{% block cc_sub %}For each client, Keystone researches what people in their area are searching for and drafts 20 to 30 questions for the client to answer, so we can write GBP posts and blogs from their own knowledge.{% endblock %}
+{% block cc_meta %}{% if owner %}<a class="btn btn-ghost btn-small" href="{{ url_for('cc_qn_settings') }}">Settings</a>{% endif %}{% endblock %}
+{% block cc %}
+<form class="cc-filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search clients" class="seo-search" aria-label="Search clients">
+  <span class="count">{{ rows|length }} of {{ total }} clients · up to ${{ '%.2f'|format(S.cap_usd) }} a month each</span>
+</form>
+<section class="card">
+  <div class="cc-scroll"><table class="cc-table seo-ctable">
+    <thead><tr><th scope="col">Client</th><th scope="col">Latest questionnaire</th><th scope="col" class="num">Questions</th><th scope="col">Updated</th><th scope="col"></th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set lg = L.get(r.id) %}{% set f = r.form %}
+    <tr class="seo-crow" data-href="{{ url_for('cc_qn_form', fid=f.id) if f else url_for('cc_qn_client', cid=r.id) }}">
+      <td><a class="seo-cname" href="{{ url_for('cc_qn_client', cid=r.id) }}">
+        <span class="seo-logo" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('cc_logo', cid=r.id, v=lg.v) }}" alt="" loading="lazy"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span>{{ r.initials }}</span>{% endif %}</span>
+        <span><b>{{ r.name }}</b><span class="cc-sub">{{ r.package or 'Package not set' }}{% if r.am %} · {{ r.am }}{% endif %}</span></span></a></td>
+      <td>{% if f %}<span class="qn-status s-{{ f.status }}">{{ STATUS.get(f.status, f.status) }}</span>{% else %}<span class="muted small">None yet</span>{% endif %}</td>
+      <td class="num">{{ r.questions or '—' }}</td>
+      <td class="small muted">{{ fmt_ago(f.updated_at) if f else '—' }}</td>
+      <td class="qn-act">{% if owner and not f %}<form method="post" action="{{ url_for('cc_qn_new', cid=r.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-ghost btn-small">New</button></form>{% elif f %}<a class="link-btn" href="{{ url_for('cc_qn_form', fid=f.id) }}">Open</a>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">No clients match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<script>document.querySelectorAll('.seo-crow').forEach(function(tr){tr.addEventListener('click',function(e){if(e.target.closest('a,button,form'))return;location.href=tr.dataset.href;});});</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "cc_base.html" %}
+{% import "_cc.html" as m %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='cc-qn.css') }}">{% endblock %}
+{% block cc_title %}{{ c.name }} · Questionnaires{% endblock %}
+{% block cc_header %}{% set lg = L.get(c.id) %}
+<section class="card cc-headcard seo-head">
+  <span class="seo-logo big" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('cc_logo', cid=c.id, v=lg.v) }}" alt="{{ c.name }} logo"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
+  <div class="hc-main">
+    <span class="eyebrow-sm"><a href="{{ url_for('cc_qn') }}">Questionnaires</a> · {{ c.package or 'Package not set' }}</span>
+    <h1>{{ c.name }}</h1>
+    <p class="sub">${{ '%.2f'|format(spent) }} of ${{ '%.2f'|format(S.cap_usd) }} used this month</p>
+  </div>
+  <div class="hc-acts">{% if owner %}<form method="post" action="{{ url_for('cc_qn_new', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-primary btn-small">New questionnaire</button></form>{% endif %}</div>
+</section>
+{% endblock %}
+{% block cc %}
+<section class="card">
+  <h2>Questionnaires</h2>
+  {% if forms %}
+  <table class="cc-table">
+    <thead><tr><th scope="col">Started</th><th scope="col">Status</th><th scope="col" class="num">Questions</th><th scope="col" class="num">Cost</th><th scope="col">By</th></tr></thead>
+    <tbody>{% for f in forms %}
+      <tr class="seo-crow" data-href="{{ url_for('cc_qn_form', fid=f.id) }}"><td><a href="{{ url_for('cc_qn_form', fid=f.id) }}">{{ fmt_ago(f.created_at) }}</a></td>
+        <td><span class="qn-status s-{{ f.status }}">{{ STATUS.get(f.status, f.status) }}</span></td><td class="num">{{ counts.get(f.id) or '—' }}</td>
+        <td class="num">${{ '%.2f'|format(f.cost or 0) }}</td><td class="small muted">{{ f.created_by }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No questionnaires for {{ c.name }} yet.{% if owner %} Start one with <b>New questionnaire</b>: Keystone first shows the client's details and the cost, and runs nothing until you confirm.{% endif %}</p>{% endif %}
+</section>
+<script>document.querySelectorAll('.seo-crow').forEach(function(tr){tr.addEventListener('click',function(e){if(e.target.closest('a'))return;location.href=tr.dataset.href;});});</script>
+{% endblock %}
