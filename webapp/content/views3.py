@@ -201,3 +201,30 @@ def ct_item_publish(iid):
     except P.PublishError as e:
         flash(f"Not published: {e}", "bad")
     return _to_item(iid, "#publish")
+
+
+# ---------------------------------------------------------------- change 116: preview as it will look on the client's site
+@app.route("/content/items/<int:iid>/preview")
+@ct_required("admin", "am")
+def ct_item_preview(iid):
+    from flask import render_template
+    from webapp.cc import theme as qtheme
+    from webapp.cc.views import logos
+    it, c = _item(iid)
+    v = P.latest_version(iid)
+    if not v:
+        abort(404)
+    body = json.loads(v["body"] or "{}")
+    media = P.media_for(iid)
+    feat = next((m for m in media if m["role"] == "featured"), None)
+    inline = [m for m in media if m["role"] != "featured"]
+    html = P.post_html({**body, "faq": []})
+    if inline:  # inline images go after the second section, as the WordPress post would place them
+        parts = html.split("<h2", 3)
+        if len(parts) > 2:
+            html = parts[0] + "<h2" + parts[1] + "".join(
+                f'<figure class="bp-fig"><img src="{url_for("ct_media_img", mid=m["id"])}" alt="{P._esc(m["alt"])}"></figure>' for m in inline) + "<h2" + "<h2".join(parts[2:])
+    t = qtheme.theme_for(c["id"])
+    lg = logos().get(c["id"])
+    return render_template("ct_preview.html", it=it, c=c, v=v, b=body, html=html, feat=feat, t=t, fonts_url=qtheme.fonts_url(t),
+                           logo=url_for("ct_logo", cid=c["id"], v=lg["v"]) if lg and lg.get("has") else None, final=P.is_final(it))

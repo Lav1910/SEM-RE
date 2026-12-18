@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preview: {{ b.title or it.title }} · {{ c.name }}</title>
+{% if fonts_url %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{{ fonts_url }}">{% endif %}
+<style>
+:root { --p:{{ t.primary }}; --onp:{{ t.on_primary }}; --deep:{{ t.deep }}; --ondeep:{{ t.on_deep }}; --ink:{{ t.ink }}; --muted:{{ t.muted }};
+  --bg:{{ t.bg }}; --line:{{ t.line }}; --link:{{ t.link }}; --head:"{{ t.font_head }}", system-ui, sans-serif; --body:"{{ t.font_body }}", system-ui, sans-serif; }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.7 var(--body); }
+.pv-bar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; padding:10px 20px; background:#16302F; color:#fff; font:13px/1.4 Poppins, system-ui, sans-serif; }
+.pv-bar a { color:#fff; } .pv-bar .tag { padding:3px 10px; border-radius:99px; background:{{ '#0F7A55' if final else '#A45B06' }}; font-weight:600; }
+.pv-bar .dev { display:inline-flex; border:1px solid rgba(255,255,255,.3); border-radius:8px; overflow:hidden; }
+.pv-bar .dev button { background:none; border:0; color:#fff; padding:5px 12px; font:inherit; cursor:pointer; } .pv-bar .dev button.on { background:rgba(255,255,255,.18); }
+.pv-frame { margin:0 auto; transition:max-width .2s; background:var(--bg); } body.phone .pv-frame { max-width:400px; box-shadow:0 0 0 1px var(--line), 0 20px 50px rgba(0,0,0,.12); margin:24px auto; }
+.site-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 5vw; background:var(--deep); color:var(--ondeep); }
+.site-head img { max-height:48px; max-width:200px; } .site-head .nm { font:600 20px var(--head); }
+.site-head nav { display:flex; gap:22px; font:500 14px var(--head); opacity:.9; } body.phone .site-head nav { display:none; }
+.site-head .cta { background:var(--p); color:var(--onp); padding:10px 18px; border-radius:6px; font:600 14px var(--head); text-decoration:none; }
+article { max-width:760px; margin:0 auto; padding:48px 24px 64px; }
+.crumb { font-size:13px; color:var(--muted); margin-bottom:12px; } .crumb a { color:var(--link); }
+h1 { font:700 clamp(30px, 4.4vw, 44px)/1.15 var(--head); margin:0 0 14px; letter-spacing:-.01em; }
+.meta { font-size:14px; color:var(--muted); margin-bottom:28px; }
+.hero { margin:0 0 32px; } .hero img, .bp-fig img { width:100%; border-radius:10px; display:block; aspect-ratio:16/9; object-fit:cover; }
+.hero figcaption, .bp-fig figcaption { font-size:13px; color:var(--muted); margin-top:8px; }
+.body h2 { font:700 26px/1.25 var(--head); margin:40px 0 12px; } .body h3 { font:600 20px/1.3 var(--head); margin:28px 0 8px; }
+.body a { color:var(--link); } .body ul, .body ol { padding-left:22px; } .body li { margin:6px 0; }
+.body table { width:100%; border-collapse:collapse; font-size:15px; margin:20px 0; } .body th, .body td { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+.bp-fig { margin:28px 0; }
+.faq { margin-top:44px; border-top:1px solid var(--line); padding-top:24px; } .faq h2 { font:700 26px var(--head); margin:0 0 12px; }
+.faq details { border-bottom:1px solid var(--line); padding:14px 0; } .faq summary { font:600 17px var(--head); cursor:pointer; }
+.cta-box { margin-top:44px; padding:28px; border-radius:12px; background:var(--deep); color:var(--ondeep); }
+.cta-box p { margin:0 0 16px; font:600 20px/1.4 var(--head); } .cta-box a { display:inline-block; background:var(--p); color:var(--onp); padding:12px 22px; border-radius:6px; font:600 15px var(--head); text-decoration:none; }
+.site-foot { padding:28px 5vw; background:var(--deep); color:var(--ondeep); font-size:13px; opacity:.95; }
+.seo { max-width:760px; margin:0 auto 40px; padding:16px 20px; border:1px dashed var(--line); border-radius:10px; font:13px/1.5 Poppins, system-ui, sans-serif; color:var(--muted); background:rgba(255,255,255,.6); }
+.seo .g-t { color:#1a0dab; font-size:18px; } .seo .g-u { color:#006621; }
+</style>
+</head>
+<body>
+<div class="pv-bar">
+  <span><span class="tag">{{ 'Finalised' if final else 'Draft' }}</span> &nbsp;Preview of version {{ v.n }} as it will look on {{ c.domain or c.name }}. Not published. Colours and fonts are read from the client's site.</span>
+  <span><span class="dev"><button type="button" class="on" data-d="desktop">Desktop</button><button type="button" data-d="phone">Phone</button></span>
+  &nbsp; <a href="{{ url_for('ct_item', iid=it.id) }}">Back to the blog</a></span>
+</div>
+<div class="pv-frame">
+  <header class="site-head">
+    {% if logo %}<img src="{{ logo }}" alt="{{ c.name }}">{% else %}<span class="nm">{{ c.name }}</span>{% endif %}
+    <nav><span>Services</span><span>Projects</span><span>About</span><span>Blog</span></nav>
+    <a class="cta" href="#contact">Contact us</a>
+  </header>
+  <article>
+    <div class="crumb"><a href="#">Home</a> › <a href="#">Blog</a></div>
+    <h1>{{ b.h1 or b.title or it.title }}</h1>
+    <div class="meta">By the {{ c.name }} team · {{ fmt_date(it.finalised_at or v.created_at, True) if fmt_date is defined else '' }}</div>
+    {% if feat %}<figure class="hero"><img src="{{ url_for('ct_media_img', mid=feat.id) }}" alt="{{ feat.alt or '' }}">{% if feat.source == 'ai' %}<figcaption>Illustration</figcaption>{% endif %}</figure>{% endif %}
+    <div class="body">{{ html|safe }}</div>
+    {% if b.faq %}<section class="faq"><h2>Frequently asked questions</h2>{% for x in b.faq %}<details {{ 'open' if loop.first }}><summary>{{ x.q }}</summary><p>{{ x.a }}</p></details>{% endfor %}</section>{% endif %}
+    {% if b.cta %}<div class="cta-box" id="contact"><p>{{ b.cta }}</p><a href="#">Contact {{ c.name }}</a></div>{% endif %}
+  </article>
+  <footer class="site-foot">© {{ c.name }}{% if c.domain %} · {{ c.domain }}{% endif %}</footer>
+</div>
+<div class="seo" style="margin-top:28px">
+  <b>How it may show in Google</b> (Google can rewrite titles and descriptions)<br>
+  <span class="g-u">{{ c.domain or '' }} › {{ it.slug or 'blog' }}</span><br><span class="g-t">{{ b.title or it.title }}</span><br>{{ b.meta_description or '' }}
+</div>
+<script>
+document.querySelectorAll('.dev button').forEach(function (b) { b.addEventListener('click', function () {
+  document.querySelectorAll('.dev button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  document.body.classList.toggle('phone', b.dataset.d === 'phone'); }); });
+</script>
+</body>
+</html>
