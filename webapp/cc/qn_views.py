@@ -118,8 +118,10 @@ def cc_qn_preview(cid):
         ], 1)]
     lg = logos().get(cid)
     logo_url = url_for("cc_logo", cid=cid, v=lg["v"]) if lg and lg.get("has") else None
-    return render_template("qn_public.html", c=c, t=t, qs=qs, sections=qn.SECTIONS, preview=True, sample=sample,
-                           fonts_url=qtheme.fonts_url(t), logo_url=logo_url)
+    from .core import today
+    d = today()
+    return render_template("qn_public.html", c=c, t=t, qs=qs, sections=qn.SECTIONS, blurbs=qn.SECTION_BLURBS, preview=True, sample=sample,
+                           fonts_url=qtheme.fonts_url(t), logo_url=logo_url, today=f"{d.day} {d:%B %Y}")
 
 
 @app.route("/delivery/questionnaires/client/<int:cid>/new", methods=["POST"])
