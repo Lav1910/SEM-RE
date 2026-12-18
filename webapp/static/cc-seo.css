@@ -85,3 +85,4 @@
   .seo-head { flex-wrap:wrap; } .seo-acts { justify-content:flex-start; }
   .seo-cols { display:none; } .seo-row { grid-template-columns:14px minmax(0, 1fr) auto; } .seo-row .seo-date:first-of-type, .seo-row .seo-prio { display:none; }
 }
+.seo-ctable th { white-space:nowrap; padding-right:14px; }
