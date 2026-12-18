@@ -181,7 +181,16 @@ def ct_item(iid):
     events = [dict(r) for r in db.q("SELECT * FROM ct_events WHERE item_id=? ORDER BY at DESC LIMIT 30", (iid,))]
     calls = [dict(r) for r in db.q("SELECT * FROM ct_ai_calls WHERE item_id=? ORDER BY at", (iid,))]
     facts = {f"F{f['id']}": f for f in F.for_client(c["id"], include_rejected=True)}
-    return render_template("ct_item.html", it=it, c=c, versions=versions, cur=cur, topic=topic, rendered=rendered, scope=D.CHECK_SCOPE,
+    from . import publish as P
+    pub = P.item_context(it, c)
+    it = dict(db.q("SELECT * FROM ct_items WHERE id=?", (iid,), one=True))  # with the publishing columns
+    photos, photos_err = [], None
+    if pub["photos_url"] and request.args.get("photos"):
+        try:
+            photos = P.drive_photos(pub["photos_url"])[:60]
+        except P.PublishError as e:
+            photos_err = str(e)
+    return render_template("ct_item.html", pub=pub, photos=photos, photos_err=photos_err, it=it, c=c, versions=versions, cur=cur, topic=topic, rendered=rendered, scope=D.CHECK_SCOPE,
                            scope_note=D.CHECK_SCOPE_NOTE,
                            rules_ok=approved, events=events, facts=facts, ct_client_id=c["id"], calls=calls,
                            calls_total=sum(x["cost"] or 0 for x in calls),
@@ -315,3 +324,6 @@ def ct_api_draft(iid):
     return jsonify({"version": v["n"], "facts_check": {"pass": rep["pass"], "blocking": rep["blocking"], "issues": rep["issues"],
                                                         "claims": rep["claims"]},
                     "review": url_for("ct_item", iid=iid, _external=True)})
+
+
+from . import views3  # noqa: E402,F401  (change 112: finalise, images, WordPress)

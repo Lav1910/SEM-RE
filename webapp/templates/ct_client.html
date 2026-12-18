@@ -109,6 +109,18 @@
   </div>
 </section>
 
+
+{% if ct_role == 'admin' %}<section class="card" id="wordpress">
+  <h2>WordPress connection</h2>
+  {% if wp %}<p class="small">Connected to <a href="{{ wp.site_url }}" target="_blank" rel="noopener">{{ wp.site_url }}</a> as {{ wp.username }} · added by {{ wp.added_by }} {{ fmt_ago(wp.added_at) }}{% if wp.check_note %} · {{ wp.check_note }}{% endif %}.</p>
+  <form method="post" action="{{ url_for('ct_wordpress', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="link-btn" name="action" value="remove">Remove the connection</button></form>
+  {% else %}<p class="small muted">Make an application password in WordPress (Users → Profile → Application passwords), named "Keystone", for a user who can write posts. Keystone checks it with WordPress before saving it, stores it encrypted and never shows it again.</p>
+  <form method="post" action="{{ url_for('ct_wordpress', cid=c.id) }}" class="ct-form" autocomplete="off"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="ccf-f"><span class="ccf-l">Site address</span><input name="site_url" required placeholder="https://{{ c.domain or 'example.com' }}" value="{{ 'https://' ~ c.domain if c.domain }}"></label>
+    <label class="ccf-f"><span class="ccf-l">WordPress user name</span><input name="username" required autocomplete="off"></label>
+    <label class="ccf-f"><span class="ccf-l">Application password</span><input name="app_password" type="password" required autocomplete="new-password"></label>
+    <div class="ct-inline"><button class="btn btn-ghost btn-small">Check and connect</button></div></form>{% endif %}
+</section>{% endif %}
 <section class="card" id="facts">
   <h2>Facts sheet</h2>
   <p class="muted small">{{ fact_counts.verified }} verified · {{ fact_counts.unverified }} waiting. Only verified facts can back a claim in a draft. Business facts (marked AM) need {{ am or "an admin, as there's no AM" }} to verify them; anything else can be verified by an admin or the AM. Every check is logged.</p>
