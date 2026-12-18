@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS ct_topics (
 CREATE INDEX IF NOT EXISTS ct_topics_client ON ct_topics(client_id, status)
 """
 
-SOURCE_LABEL = {"search_console": "Search Console", "aeo_snapshot": "AEO Snapshot gaps", "live_research": "Live research (Perplexity)",
+SOURCE_LABEL = {"search_trends": "Search trends and questions", "search_console": "Search Console", "aeo_snapshot": "AEO Snapshot gaps", "live_research": "Live research (Perplexity)",
                 "services": "Client services and areas", "season": "Season", "se_ranking": "SE Ranking"}
 STOP = set("a an the and or of to in on for with at by from is are be do does can how what when why where which who your you our "
            "much cost costs guide best vs near me my it its this that 2025 2026 2027 i".split())
@@ -138,8 +138,34 @@ def aeo_gaps(domain):
     return {"audit_id": a["id"], "finished_at": a["finished_at"], "gaps": [g for g in gaps if g][:25]}
 
 
-def sources_status(client, g, aeo, research):
-    out = {"search_console": ("used", f"data through {g.get('data_through')}") if g and g.get("top_queries") else ("none", "no Search Console data stored"),
+def search_research(client_id):
+    """Change 111 (phase 2): the newest questionnaire research for this client: Google Trends, People also ask and
+    related searches from the client's city, already paid for. Returns (lines, form id) or ([], None)."""
+    from webapp.cc import qn
+    r = db.q("""SELECT f.id FROM qn_forms f WHERE f.client_id=? AND EXISTS (SELECT 1 FROM qn_research r WHERE r.form_id=f.id AND r.ok=1
+                AND r.source IN ('trends','paa')) ORDER BY f.id DESC""", (client_id,), one=True)
+    if not r:
+        return [], None
+    lines, _ = qn.signals(r["id"])
+    return [ln for ln in lines if "Search Console" not in ln and "ClickUp" not in ln], r["id"]
+
+
+def planned(client_id):
+    """Blog tasks already in ClickUp for this client (names), so the same topic isn't suggested twice."""
+    return [dict(r) for r in db.q("SELECT name, status, url FROM cc_tasks WHERE client_id=? AND item='blog' AND name IS NOT NULL", (client_id,))]
+
+
+def planned_clash(keyword, tasks):
+    kt = tokens(keyword)
+    if not kt:
+        return []
+    return [t for t in tasks if len(kt & tokens(t["name"])) >= max(2, round(len(kt) * 0.6))]
+
+
+def sources_status(client, g, aeo, research, trends=None):
+    out = {"search_trends": ("used", f"{len(trends)} research blocks from the client's questionnaire") if trends
+           else ("none", "no questionnaire research yet (run it in Questionnaires)"),
+           "search_console": ("used", f"data through {g.get('data_through')}") if g and g.get("top_queries") else ("none", "no Search Console data stored"),
            "aeo_snapshot": ("used", f"{len(aeo['gaps'])} prompts where the client isn't named") if aeo and aeo["gaps"]
            else ("none", "no finished AEO Snapshot audit for this domain" if not aeo else "no gaps found in the latest audit"),
            "live_research": ("used", f"{len(research.get('sources') or [])} sources") if research and research.get("text") else ("none", "not run"),
@@ -173,7 +199,9 @@ def suggest(client, kind, by=None, n=6):
         f"local conditions? List the 10 most useful specific questions with one line each on why they matter now. Cite sources."),
         client_id=client["id"], by=by)
     existing = existing_pages(client["id"], client.get("domain"))
-    st = sources_status(client, g, aeo, research)
+    trends, _ = search_research(client["id"])
+    tasks = planned(client["id"]) if kind == "blog" else []
+    st = sources_status(client, g, aeo, research, trends)
     queries = [f"{q['query']} | {q['impressions']} impressions | avg position {q['position']}" for q in (g or {}).get("top_queries") or []]
     pages = [p.get("path") or p.get("url") for p in (g or {}).get("top_pages") or []]
     titles = [p["title"] for p in existing if p.get("title")][:600]  # every title the client has, so ideas don't repeat them
@@ -183,7 +211,7 @@ def suggest(client, kind, by=None, n=6):
 Market: {market}. Month: {today:%B %Y} ({season}).
 
 Use ONLY the sources below. For each idea, say which sources support it, using these labels exactly:
-search_console, aeo_snapshot, live_research, services, season. Never invent search volumes, rankings or statistics; quote the
+search_console, search_trends, aeo_snapshot, live_research, services, season. Never invent search volumes, rankings or statistics; quote the
 numbers given here when you use them. Skip branded queries (the client's own name). Don't repeat an existing post.
 
 CLIENT FACTS (UNVERIFIED facts may guide topics but must not be stated as claims):
@@ -195,6 +223,12 @@ Top pages: {', '.join(pages) or '(none)'}
 
 AEO SNAPSHOT prompts where the client is not named: {json.dumps(aeo['gaps']) if aeo and aeo['gaps'] else '(no audit)'}
 
+SEARCH TRENDS AND QUESTIONS (Google Trends, People also ask, related searches in the client's city):
+{chr(10).join(trends) or '(none)'}
+
+ALREADY PLANNED IN CLICKUP (don't suggest these again):
+{chr(10).join('- ' + t['name'] for t in tasks[:80]) or '(none)'}
+
 LIVE RESEARCH (Perplexity, today):
 {(research.get('text') or '')[:5000]}
 
@@ -203,7 +237,7 @@ EXISTING POST TITLES (avoid overlap):
 
 Return JSON only: {{"topics": [{{"title": "...", "keyword": "one main keyword", "angle": "what the piece adds for this client",
 "reasons": ["specific reason with the numbers or research point it rests on", "..."], "sources": ["search_console", "..."],
-"evidence": {{"search_console": "query and numbers used, if any", "live_research": "the point used, if any"}}}}]}}
+"evidence": {{"search_console": "query and numbers used, if any", "search_trends": "the trend or question used, if any", "live_research": "the point used, if any"}}}}]}}
 Rank best first: real demand in the client's market, a weak current ranking the piece could help, fit with the client's
 main services, and timeliness for the season."""
     res = ai.run("topics", prompt, client_id=client["id"], by=by)
@@ -215,6 +249,10 @@ main services, and timeliness for the season."""
         if not isinstance(t, dict) or not t.get("title") or not t.get("keyword"):
             continue
         level, hits = clash(t["keyword"], existing) if kind == "blog" else gbp_clash(client["id"], t["keyword"])
+        dup = planned_clash(t["keyword"], tasks)
+        if dup and level != "block":
+            level = "flag"
+            hits = list(hits) + [{"title": "Planned in ClickUp: " + d["name"], "url": d.get("url"), "level": "flag", "overlap": 1.0} for d in dup[:2]]
         srcs = [s for s in (t.get("sources") or []) if s in allowed] or ["services"]
         tid = db.x("""INSERT INTO ct_topics (client_id, kind, title, keyword, angle, reasons, sources, evidence, rank, clash, clash_with,
                       status, run_id, provider, model, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?, 'suggested', ?,?,?,?,?)""",
