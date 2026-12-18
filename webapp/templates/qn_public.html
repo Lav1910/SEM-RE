@@ -1,0 +1,121 @@
+<!doctype html>
+{# change 106: the client's questionnaire page, drawn in the client's own theme. Phase 2 shows it as a team-only preview;
+   phase 3 serves it at the client's private link. Same layout for every client, their colours, fonts, logo and words. #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ c.name }} · A few questions from Home Builder Marketers</title>
+{% if fonts_url %}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{{ fonts_url }}">{% endif %}
+<style>
+:root {
+  --q-primary:{{ t.primary }}; --q-on-primary:{{ t.on_primary }}; --q-deep:{{ t.deep }}; --q-on-deep:{{ t.on_deep }};
+  --q-ink:{{ t.ink }}; --q-muted:{{ t.muted }}; --q-bg:{{ t.bg }}; --q-surface:{{ t.surface }}; --q-line:{{ t.line }}; --q-link:{{ t.link }};
+  --q-head:"{{ t.font_head }}", system-ui, sans-serif; --q-body:"{{ t.font_body }}", system-ui, sans-serif;
+  --q-head-weight:{{ t.head_weight or 600 }}; --q-radius:{{ t.radius if t.radius is not none else 8 }}px;
+  --q-btn-case:{{ 'uppercase' if t.btn_upper else 'none' }};
+}
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--q-bg); color:var(--q-ink); font:16px/1.6 var(--q-body); }
+a { color:var(--q-link); }
+.q-band { background:var(--q-deep); color:var(--q-on-deep); padding:28px 20px 76px; }
+.q-wrap { max-width:760px; margin:0 auto; }
+.q-brand { display:flex; align-items:center; gap:14px; }
+.q-logo { height:56px; min-width:56px; max-width:200px; padding:8px 12px; border-radius:calc(var(--q-radius) + 4px); background:#fff; display:grid; place-items:center; }
+.q-logo img { max-height:40px; max-width:176px; object-fit:contain; display:block; }
+.q-logo span { font:700 18px var(--q-head); color:#16302F; }
+.q-name { font:var(--q-head-weight) 15px var(--q-head); letter-spacing:.02em; opacity:.92; }
+.q-band h1 { font:var(--q-head-weight) clamp(28px, 5vw, 40px)/1.15 var(--q-head); margin:28px 0 10px; letter-spacing:-.01em; }
+.q-band p { margin:0; max-width:620px; opacity:.9; }
+.q-facts { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:18px; font-size:14px; opacity:.85; }
+.q-main { margin-top:-48px; padding:0 16px 120px; }
+.q-progress { position:sticky; top:0; z-index:3; background:var(--q-surface); border:1px solid var(--q-line); border-radius:calc(var(--q-radius) + 6px); padding:14px 18px;
+  display:flex; align-items:center; gap:14px; box-shadow:0 8px 24px rgba(0,0,0,.06); }
+.q-progress b { font:var(--q-head-weight) 14px var(--q-head); white-space:nowrap; }
+.q-bar { flex:1; height:8px; border-radius:99px; background:var(--q-line); overflow:hidden; }
+.q-bar i { display:block; height:100%; width:0; background:var(--q-primary); border-radius:99px; transition:width .3s ease; }
+.q-sec { background:var(--q-surface); border:1px solid var(--q-line); border-radius:calc(var(--q-radius) + 6px); padding:24px; margin-top:18px; }
+.q-sec h2 { display:flex; align-items:center; gap:12px; font:var(--q-head-weight) 21px/1.25 var(--q-head); margin:0 0 4px; }
+.q-num { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; background:var(--q-primary); color:var(--q-on-primary); font:700 14px var(--q-body); }
+.q-sub { margin:0 0 6px 42px; color:var(--q-muted); font-size:14px; }
+.q-q { padding:18px 0 4px; border-top:1px solid var(--q-line); margin-top:16px; }
+.q-q:first-of-type { border-top:0; }
+.q-q label.q-l { display:block; font-weight:600; font-size:16px; line-height:1.45; }
+.q-help { display:block; color:var(--q-muted); font-size:14px; margin-top:3px; }
+.q-in, .q-ta { width:100%; margin-top:10px; font:16px var(--q-body); color:var(--q-ink); background:var(--q-bg); border:1.5px solid var(--q-line);
+  border-radius:var(--q-radius); padding:12px 14px; transition:border-color .15s, box-shadow .15s; }
+.q-ta { min-height:96px; resize:vertical; }
+.q-in:focus, .q-ta:focus { outline:none; border-color:var(--q-primary); box-shadow:0 0 0 3px color-mix(in srgb, var(--q-primary) 22%, transparent); }
+.q-choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.q-choices label { position:relative; }
+.q-choices input { position:absolute; opacity:0; pointer-events:none; }
+.q-choices span { display:inline-block; padding:9px 16px; border:1.5px solid var(--q-line); border-radius:999px; cursor:pointer; font-size:15px; background:var(--q-bg); transition:all .15s; }
+.q-choices input:checked + span { background:var(--q-primary); border-color:var(--q-primary); color:var(--q-on-primary); }
+.q-choices input:focus-visible + span { box-shadow:0 0 0 3px color-mix(in srgb, var(--q-primary) 30%, transparent); }
+.q-skip { display:inline-block; margin-top:8px; font-size:13px; color:var(--q-muted); }
+.q-foot { position:fixed; left:0; right:0; bottom:0; z-index:4; background:color-mix(in srgb, var(--q-surface) 92%, transparent); backdrop-filter:blur(8px);
+  border-top:1px solid var(--q-line); padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.q-foot .q-wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.q-saved { font-size:14px; color:var(--q-muted); }
+.q-btn { font:600 16px var(--q-body); text-transform:var(--q-btn-case); letter-spacing:.02em; background:var(--q-primary); color:var(--q-on-primary); border:0;
+  border-radius:var(--q-radius); padding:13px 22px; cursor:pointer; transition:filter .15s, transform .1s; }
+.q-btn:hover { filter:brightness(1.06); } .q-btn:active { transform:translateY(1px); } .q-btn:disabled { opacity:.55; cursor:default; }
+.q-credit { text-align:center; font-size:13px; color:var(--q-muted); margin:28px 0 0; }
+.q-preview { background:#FFF4D6; color:#5A4300; font:600 13px system-ui, sans-serif; text-align:center; padding:7px 12px; }
+@media (max-width: 600px) { .q-sec { padding:18px; } .q-sub { margin-left:0; } .q-band { padding:22px 18px 68px; } .q-logo { height:48px; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+{% if preview %}<div class="q-preview">Preview{% if sample %} with sample questions{% endif %}: this is how {{ c.name }} will see the form. Answers typed here aren't saved.</div>{% endif %}
+<header class="q-band">
+  <div class="q-wrap">
+    <div class="q-brand">
+      <span class="q-logo">{% if logo_url %}<img src="{{ logo_url }}" alt="{{ c.name }}">{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
+      <span class="q-name">{{ c.name }}</span>
+    </div>
+    <h1>Help us tell your story</h1>
+    <p>We're writing {{ c.name }}'s next Google posts and blog articles. The best ones come from things only your team knows: real projects, how you work, and what your customers ask. Answer in your own words; short answers are fine.</p>
+    <div class="q-facts"><span>{{ qs|length }} questions</span><span>About {{ ((qs|length) * 1.2)|round|int }} minutes</span><span>Saves as you go</span><span>Skip anything you'd rather not answer</span></div>
+  </div>
+</header>
+<main class="q-main"><div class="q-wrap">
+  <div class="q-progress" aria-live="polite"><b id="q-count">0 of {{ qs|length }} answered</b><span class="q-bar"><i id="q-bar"></i></span></div>
+  {% set n = namespace(i=0) %}
+  {% for key, label in sections %}{% set sec = qs|selectattr('section', 'equalto', key)|list %}{% if sec %}{% set n.i = n.i + 1 %}
+  <section class="q-sec" aria-labelledby="s-{{ key }}">
+    <h2 id="s-{{ key }}"><span class="q-num">{{ n.i }}</span>{{ label }}</h2>
+    {% for q in sec %}{% set fid = 'q' ~ q.id %}
+    <div class="q-q">
+      <label class="q-l" for="{{ fid }}" id="{{ fid }}-l">{{ q.text }}</label>
+      {% if q.help %}<span class="q-help" id="{{ fid }}-h">{{ q.help }}</span>{% endif %}
+      {% if q.kind == 'long' %}<textarea class="q-ta" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}></textarea>
+      {% elif q.kind == 'choice' or q.kind == 'yesno' %}
+        <div class="q-choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>
+      {% elif q.kind == 'number' %}<input class="q-in" type="number" inputmode="decimal" id="{{ fid }}" name="{{ fid }}">
+      {% elif q.kind == 'date' %}<input class="q-in" type="date" id="{{ fid }}" name="{{ fid }}">
+      {% else %}<input class="q-in" type="text" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}{% endfor %}
+  <p class="q-credit">Prepared for {{ c.name }} by Home Builder Marketers. Your answers go only to the team working on your marketing.</p>
+</div></main>
+<footer class="q-foot"><div class="q-wrap"><span class="q-saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else 'Saved' }}</span><button class="q-btn" type="button" {{ 'disabled' if preview }}>Send my answers</button></div></footer>
+<script>
+(function () {
+  var total = {{ qs|length }}, fields = document.querySelectorAll('.q-ta, .q-in, .q-choices');
+  function count() {
+    var n = 0;
+    fields.forEach(function (f) { if (f.classList.contains('q-choices') ? f.querySelector('input:checked') : f.value.trim()) n++; });
+    document.getElementById('q-count').textContent = n + ' of ' + total + ' answered';
+    document.getElementById('q-bar').style.width = (total ? n / total * 100 : 0) + '%';
+  }
+  document.addEventListener('input', count); document.addEventListener('change', count);
+  document.querySelectorAll('.q-ta').forEach(function (t) { t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 480) + 'px'; }); });
+})();
+</script>
+</body>
+</html>

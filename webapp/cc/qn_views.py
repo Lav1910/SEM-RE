@@ -7,7 +7,7 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 from webapp import db
 from webapp.app import PUBLIC_URL, app
 
-from . import data, qn
+from . import data, qn, theme as qtheme
 from .core import can_edit, now
 from .views import _fmt_ago, cc_required, logos
 
@@ -67,8 +67,59 @@ def cc_qn_client(cid):
     c = _client(cid)
     forms = qn.forms_for(cid)
     counts = {r["form_id"]: r["n"] for r in db.q("SELECT form_id, COUNT(*) AS n FROM qn_questions WHERE removed=0 GROUP BY form_id")}
+    th = qtheme.get(cid)
     return render_template("cc_qn_client.html", c=c, forms=forms, counts=counts, L=logos(), owner=_owner(), fmt_ago=_fmt_ago,
-                           STATUS=qn.STATUS_LABELS, spent=qn.month_spend(cid), S=qn.settings(), cc_client_id=cid)
+                           STATUS=qn.STATUS_LABELS, spent=qn.month_spend(cid), S=qn.settings(), cc_client_id=cid,
+                           th=th, t=qtheme.theme_for(cid), fonts=sorted(set(qtheme.GOOGLE_FONTS.values())), can_read=bool(qtheme.service_url()))
+
+
+@app.route("/delivery/questionnaires/client/<int:cid>/theme", methods=["POST"])
+@cc_required
+def cc_qn_theme(cid):
+    """Read the client's website for its look, or save the team's adjustments."""
+    c = _client(cid)
+    back = redirect(url_for("cc_qn_client", cid=cid) + "#theme")
+    if _owner_only():
+        return back
+    act = request.form.get("act")
+    try:
+        if act == "read":
+            th = qtheme.refresh(c, g.user["email"])
+            flash(f"Read {th.get('read_from') or c['domain']}: buttons {th['primary']}, top band {th['deep']}, {th['font_head']}.", "ok")
+        elif act == "save":
+            qtheme.save_edit(cid, g.user["email"], request.form)
+            flash("Theme saved.", "ok")
+        data.log_change(cid, "qn_themes", cid, act, None, None, g.user["email"])
+    except qtheme.Unavailable as e:
+        flash(str(e), "bad")
+    except Exception as e:  # noqa: BLE001  (a site that won't load, a blocked address)
+        log.warning("theme for client %s: %s", cid, e)
+        flash(f"Couldn't read the website: {str(e)[:160]}", "bad")
+    return back
+
+
+@app.route("/delivery/questionnaires/client/<int:cid>/preview")
+@cc_required
+def cc_qn_preview(cid):
+    """The client's form in their theme, for the team (framed on the client's Questionnaires page)."""
+    c = _client(cid)
+    g.frame_self = True
+    t = qtheme.theme_for(cid)
+    latest = db.q("SELECT id FROM qn_forms WHERE client_id=? AND status='draft' ORDER BY created_at DESC", (cid,), one=True)
+    qs = qn.questions(latest["id"]) if latest else []
+    sample = not qs
+    if sample:
+        qs = [{"id": i, "section": sec, "text": txt, "help": hlp, "kind": kind, "options_j": opts} for i, (sec, txt, hlp, kind, opts) in enumerate([
+            ("projects", "Which recent project are you proudest of, and why?", "Size, materials, how long it took. No homeowner names needed.", "long", []),
+            ("process", "What happens at your first meeting with a new client?", "", "long", []),
+            ("costs", "Which choice has the biggest effect on a project's budget?", "", "choice", ["Size", "Finishes", "Site conditions", "Design changes"]),
+            ("local", "Which permit step takes longer than homeowners expect?", "", "short", []),
+            ("faq", "Do you offer a written warranty?", "", "yesno", []),
+        ], 1)]
+    lg = logos().get(cid)
+    logo_url = url_for("cc_logo", cid=cid, v=lg["v"]) if lg and lg.get("has") else None
+    return render_template("qn_public.html", c=c, t=t, qs=qs, sections=qn.SECTIONS, preview=True, sample=sample,
+                           fonts_url=qtheme.fonts_url(t), logo_url=logo_url)
 
 
 @app.route("/delivery/questionnaires/client/<int:cid>/new", methods=["POST"])

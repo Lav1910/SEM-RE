@@ -11,11 +11,15 @@
     "api/pdf.js": {
       "maxDuration": 60,
       "memory": 1769
+    },
+    "api/theme.js": {
+      "maxDuration": 60,
+      "memory": 1769
     }
   },
   "rewrites": [
     {
-      "source": "/((?!api/pdf).*)",
+      "source": "/((?!api/pdf|api/theme).*)",
       "destination": "/api/index"
     }
   ],

@@ -14,6 +14,42 @@
 </section>
 {% endblock %}
 {% block cc %}
+<section class="card qn-theme" id="theme">
+  <div class="qn-thead">
+    <div>
+      <h2>Form theme</h2>
+      <p class="small muted">{% if th and th.read_at %}Read from {{ t.read_from or c.domain }} {{ fmt_ago(th.read_at) }} by {{ th.read_by }}{% if th.edited_by %}, adjusted by {{ th.edited_by }} {{ fmt_ago(th.edited_at) }}{% endif %}.{% elif th %}Set by {{ th.edited_by }} {{ fmt_ago(th.edited_at) }}.{% else %}Not read yet: the preview uses Keystone's default look. Read {{ c.domain or 'the website' }} to use {{ c.name }}'s own colours and fonts.{% endif %}</p>
+    </div>
+    {% if owner %}<form method="post" action="{{ url_for('cc_qn_theme', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="read">
+      <button class="btn btn-ghost btn-small" {{ 'disabled' if not can_read or not c.domain }} title="{{ '' if can_read else 'Runs on live Keystone' }}">{{ 'Read again from website' if th else 'Read from website' }}</button></form>{% endif %}
+  </div>
+  <div class="qn-swatches">
+    {% for k, lab in [('primary', 'Buttons'), ('deep', 'Top band'), ('ink', 'Text'), ('bg', 'Background')] %}
+    <span class="qn-sw"><i style="background:{{ t[k] }}"></i><b>{{ lab }}</b><code>{{ t[k] }}</code></span>{% endfor %}
+    <span class="qn-sw qn-fonts"><b>Fonts</b>{{ t.font_head }}{% if t.font_body != t.font_head %} / {{ t.font_body }}{% endif %}</span>
+  </div>
+  {% if t.notes %}<ul class="qn-notes small muted">{% for n in t.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+  {% if not can_read %}<p class="small muted">Reading a website's look runs on live Keystone, where its browser is.</p>{% endif %}
+  {% if owner %}
+  <details class="qn-adjust"><summary>Adjust colours and fonts</summary>
+    <form method="post" action="{{ url_for('cc_qn_theme', cid=c.id) }}" class="qn-iform" id="qn-adjust"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="save">
+      {% for k, lab in [('primary', 'Buttons and progress'), ('deep', 'Top band'), ('ink', 'Text'), ('bg', 'Page background')] %}
+      <label class="ccf-f"><span class="ccf-l">{{ lab }}</span><span class="qn-cin"><input type="color" name="{{ k }}" value="{{ t[k] }}" data-var="--q-{{ {'primary': 'primary', 'deep': 'deep', 'ink': 'ink', 'bg': 'bg'}[k] }}"><code>{{ t[k] }}</code></span></label>{% endfor %}
+      {% for k, lab in [('font_head', 'Heading font'), ('font_body', 'Text font')] %}
+      <label class="ccf-f"><span class="ccf-l">{{ lab }}</span><select name="{{ k }}">{% for f in fonts %}<option {{ 'selected' if f == t[k] }}>{{ f }}</option>{% endfor %}</select></label>{% endfor %}
+      <label class="ccf-f"><span class="ccf-l">Corner rounding (px)</span><input type="number" name="radius" min="0" max="24" value="{{ t.radius }}" data-var="--q-radius"></label>
+      <label class="ccf-f qn-check"><input type="checkbox" name="btn_upper" value="1" {{ 'checked' if t.btn_upper }}> Buttons in capitals</label>
+      <div class="qn-wide qn-buttons"><span class="small muted">Colours update in the preview as you pick them. Saving also adjusts text colours so everything stays readable.</span><button class="btn btn-primary btn-small">Save theme</button></div>
+    </form>
+  </details>
+  {% endif %}
+  <div class="qn-pv">
+    <div class="qn-pvbar"><span class="small muted">Preview of {{ c.name }}'s form{% if not forms or not counts %} with sample questions{% endif %}</span>
+      <span class="cc-seg" role="group" aria-label="Preview size"><button type="button" data-w="100%" aria-pressed="true">Desktop</button><button type="button" data-w="390px" aria-pressed="false">Phone</button></span></div>
+    <div class="qn-frame"><iframe id="qn-frame" src="{{ url_for('cc_qn_preview', cid=c.id) }}" title="Preview of {{ c.name }}'s questionnaire"></iframe></div>
+  </div>
+</section>
+
 <section class="card">
   <h2>Questionnaires</h2>
   {% if forms %}
@@ -27,5 +63,20 @@
   </table>
   {% else %}<p class="muted">No questionnaires for {{ c.name }} yet.{% if owner %} Start one with <b>New questionnaire</b>: Keystone first shows the client's details and the cost, and runs nothing until you confirm.{% endif %}</p>{% endif %}
 </section>
+<script>
+(function () {
+  var fr = document.getElementById('qn-frame');
+  document.querySelectorAll('.qn-pvbar [data-w]').forEach(function (b) {
+    b.addEventListener('click', function () { fr.style.width = b.dataset.w; document.querySelectorAll('.qn-pvbar [data-w]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
+  });
+  document.querySelectorAll('#qn-adjust [data-var]').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      var d = fr.contentDocument; if (!d) return;
+      d.documentElement.style.setProperty(inp.dataset.var, inp.type === 'number' ? inp.value + 'px' : inp.value);
+      var code = inp.parentNode.querySelector('code'); if (code) code.textContent = inp.value.toUpperCase();
+    });
+  });
+})();
+</script>
 <script>document.querySelectorAll('.seo-crow').forEach(function(tr){tr.addEventListener('click',function(e){if(e.target.closest('a'))return;location.href=tr.dataset.href;});});</script>
 {% endblock %}

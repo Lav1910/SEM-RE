@@ -176,9 +176,11 @@ def headers(resp):
         if not resp.headers.get("Content-Security-Policy", "").startswith("default-src 'none'"):  # change 80: a locked report keeps its own
             resp.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
     else:
-        resp.headers["X-Frame-Options"] = "DENY"
+        same = bool(g.get("frame_self"))  # change 106: a page Keystone itself shows in a frame (the form theme preview)
+        resp.headers["X-Frame-Options"] = "SAMEORIGIN" if same else "DENY"
         if not resp.headers.get("Content-Security-Policy", "").startswith("default-src 'none'"):
-            resp.headers["Content-Security-Policy"] = CSP  # change 64: a route's own locked-down policy (images, SVG logos) is kept
+            # change 64: a route's own locked-down policy (images, SVG logos) is kept
+            resp.headers["Content-Security-Policy"] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'") if same else CSP
         resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     if (g.get("user") or request.path.startswith("/c/")) and resp.mimetype == "text/html":
         resp.headers["Cache-Control"] = "no-store"
