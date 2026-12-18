@@ -1,6 +1,9 @@
 // Vercel Node function: prints HTML to a US Letter PDF with a serverless build of Chromium.
 // Called only by the Python app (Authorization: Bearer <CRON_SECRET or SECRET_KEY>); not reachable without the secret.
 const crypto = require("crypto");
+// Chromium's system libraries (libnss3 and others) are unpacked only when it knows it's on Lambda's Node 22 image; Vercel
+// doesn't always say so, and then the browser fails to start ("Failed to launch the browser process!"). Set before loading.
+process.env.AWS_LAMBDA_JS_RUNTIME = process.env.AWS_LAMBDA_JS_RUNTIME || "nodejs22.x";
 const chromium = require("@sparticuz/chromium");
 const puppeteer = require("puppeteer-core");
 
@@ -32,6 +35,7 @@ module.exports = async (req, res) => {
     res.setHeader("Content-Type", "application/pdf");
     res.end(Buffer.from(pdf));
   } catch (e) {
+    console.error("pdf failed", String((e && e.message) || e).slice(0, 1500));
     res.statusCode = 500;
     res.end("PDF failed");
   } finally {
