@@ -11,8 +11,8 @@
     <p class="sub">Started {{ fmt_ago(f.created_at) }} by {{ f.created_by }}{% if inp.city %} · {{ inp.city }}, {{ inp.state }}{% endif %} · cost ${{ '%.2f'|format(f.cost or 0) }}</p>
   </div>
   <div class="hc-acts qn-acts">
-    <span class="qn-status s-{{ f.status }}" id="qn-status">{{ STATUS.get(f.status, f.status) }}</span>
-    {% if owner and not busy %}<form method="post" action="{{ url_for('cc_qn_discard', fid=f.id) }}" onsubmit="return confirm('Remove this questionnaire and its questions? This can\'t be undone.')"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-ghost btn-small">Remove</button></form>{% endif %}
+    <span class="qn-status s-{{ shown }}" id="qn-status">{{ STATUS.get(shown, shown) }}</span>
+    {% if owner and not busy and f.status not in ('published', 'answered') %}<form method="post" action="{{ url_for('cc_qn_discard', fid=f.id) }}" onsubmit="return confirm('Remove this questionnaire and its questions? This can\'t be undone.')"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-ghost btn-small">Remove</button></form>{% endif %}
   </div>
 </section>
 {% endblock %}
@@ -51,11 +51,12 @@
 </section>
 {% endif %}
 
-{% if f.status in ('draft', 'failed') or research %}
+{% if f.status in ('draft', 'failed', 'published', 'answered', 'closed') or research %}
 <nav class="cc-seg qn-tabs" aria-label="Questionnaire">
   <a href="{{ url_for('cc_qn_form', fid=f.id, tab='research') }}" class="{{ 'on' if tab == 'research' }}">Research <span class="qn-n">{{ research|rejectattr('source', 'equalto', 'draft')|list|length }}</span></a>
   <a href="{{ url_for('cc_qn_form', fid=f.id, tab='questions') }}" class="{{ 'on' if tab == 'questions' }}">Questions <span class="qn-n">{{ live|length }}</span></a>
-  <a href="{{ url_for('cc_qn_form', fid=f.id, tab='answers') }}" class="{{ 'on' if tab == 'answers' }}">Answers</a>
+  {% if f.status in ('draft', 'published', 'answered', 'closed') %}<a href="{{ url_for('cc_qn_form', fid=f.id, tab='send') }}" class="{{ 'on' if tab == 'send' }}">Send</a>{% endif %}
+  <a href="{{ url_for('cc_qn_form', fid=f.id, tab='answers') }}" class="{{ 'on' if tab == 'answers' }}">Answers <span class="qn-n">{{ ans|length }}</span></a>
   {% if owner and f.status == 'draft' %}<a class="qn-rerun" href="{{ url_for('cc_qn_form', fid=f.id, edit='inputs') }}">Change details and run again</a>{% endif %}
 </nav>
 {% endif %}
@@ -142,9 +143,82 @@
       <button class="btn btn-primary btn-small">Add</button></form></section>
   {% endif %}
 </section>
-{% elif tab == 'answers' %}
-<section class="card"><h2>Answers</h2><p class="muted">The client form comes in the next phase: a private, branded link the AM sends to the client. Their answers will show here, marked "from the client, not yet checked" until an AM confirms them.</p></section>
+{% elif tab == 'send' %}
+{% if f.status == 'draft' %}
+<section class="card qn-send">
+  <h2>Send it to {{ c.name }}</h2>
+  <p>Publishing freezes these {{ live|length }} questions and {{ c.name }}'s form theme, and makes a private link. Nobody can see it until you send the link. It works for {{ S.expiry_days }} days and needs no login.</p>
+  <p class="small muted">Check the look first on <a href="{{ url_for('cc_qn_client', cid=c.id) }}#theme">{{ c.name }}'s Questionnaires page</a>. After publishing, questions can't be edited (make a new questionnaire to change them).</p>
+  {% if owner %}<form method="post" action="{{ url_for('cc_qn_link', fid=f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="publish">
+    <button class="btn btn-primary btn-small" {{ 'disabled' if not live }}>Publish and get the link</button></form>{% endif %}
+</section>
+{% else %}
+<section class="card qn-send">
+  <div class="qn-thead"><div><h2>{{ c.name }}'s link</h2>
+    <p class="small muted">{% if link_state == 'ok' %}Works until {{ cc_fmt_ts(f.expires_at) }}. No login needed; anyone with the link can answer, so send it only to {{ c.name }}.{% elif link_state == 'expired' %}Expired {{ cc_fmt_ts(f.expires_at) }}. Make a new link to reopen it.{% else %}Closed {{ fmt_ago(f.closed_at) }}. The client sees a closed page. Make a new link to reopen it.{% endif %}</p></div>
+    <span class="qn-status s-{{ shown }}">{{ STATUS.get(shown, shown) }}</span></div>
+  {% if link_state == 'ok' %}
+  <div class="qn-link"><input id="qn-link" value="{{ link }}" readonly aria-label="Client link"><button type="button" class="btn btn-primary btn-small" data-copy="#qn-link">Copy link</button>
+    <a class="btn btn-ghost btn-small" href="{{ link }}" target="_blank" rel="noopener">Open as the client sees it</a></div>
+  <label class="ccf-f qn-msg"><span class="ccf-l">Message to send with it (edit freely)</span>
+    <textarea id="qn-msg" rows="6">Hi {{ c.name }} team,
+
+We're planning your next Google posts and blog articles, and the best ones come from things only you know. Could you answer a few questions for us? It takes about {{ ((live|length) * 1.1)|round|int }} minutes, saves as you go, and you can skip anything.
+
+{{ link }}
+
+If you have project photos, there's a spot to share a folder link at the end. Thank you!</textarea></label>
+  <button type="button" class="btn btn-ghost btn-small" data-copy="#qn-msg">Copy message</button>
+  {% endif %}
+  <dl class="qn-facts">
+    <dt>Published</dt><dd>{{ fmt_ago(f.published_at) }} by {{ f.published_by }}</dd>
+    <dt>Opened</dt><dd>{{ fmt_ago(f.opened_at) if f.opened_at else 'Not yet' }}{% if f.visits %} · {{ f.visits }} visit{{ 's' if f.visits != 1 }}{% endif %}</dd>
+    <dt>Last activity</dt><dd>{{ fmt_ago(f.last_seen_at) if f.last_seen_at else '—' }}</dd>
+    <dt>Answered</dt><dd>{{ ans|length }} of {{ live|length }}{% if f.photos_url %} · photos folder shared{% endif %}</dd>
+    <dt>Sent by the client</dt><dd>{{ fmt_ago(f.submitted_at) if f.submitted_at else 'Not yet' }}</dd>
+  </dl>
+  <p class="small muted">Visits by the team aren't counted. The AM{% if f.published_by %} and {{ f.published_by }}{% endif %} get an email when the client sends their answers.</p>
+  {% if owner %}<div class="qn-buttons qn-left">
+    {% if link_state == 'ok' %}<form method="post" action="{{ url_for('cc_qn_link', fid=f.id) }}" onsubmit="return confirm('Close the link? The client will see a closed page. Answers so far are kept.')"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="close"><button class="btn btn-ghost btn-small">Close the link</button></form>{% endif %}
+    <form method="post" action="{{ url_for('cc_qn_link', fid=f.id) }}" onsubmit="return confirm('Make a new link? The current link stops working straight away.')"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="act" value="new"><button class="btn btn-ghost btn-small">{{ 'Make a new link' if link_state == 'ok' else 'Reopen with a new link' }}</button></form>
+  </div>{% endif %}
+</section>
 {% endif %}
+{% elif tab == 'answers' %}
+{% if not f.token %}
+<section class="card"><h2>Answers</h2><p class="muted">Answers appear here once the questionnaire is published and {{ c.name }} starts filling it in.</p></section>
+{% else %}
+<section class="card qn-answers">
+  <div class="qn-thead"><div><h2>{{ ans|length }} of {{ live|length }} answered</h2>
+    <p class="small muted">From the client, not yet checked, until someone on the team confirms them. Only confirmed answers should be used as facts in posts and blogs.</p></div>
+    <div class="qn-buttons">{% if answers_text %}<textarea id="qn-all" class="qn-hidden" aria-hidden="true" tabindex="-1">{{ answers_text }}</textarea><button type="button" class="btn btn-ghost btn-small" data-copy="#qn-all">Copy all answers</button>{% endif %}
+      {% if owner and ans %}<form method="post" action="{{ url_for('cc_qn_confirm', fid=f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-primary btn-small">Confirm all answered</button></form>{% endif %}</div></div>
+  {% if f.photos_url %}<p class="qn-photos"><b>Photos folder:</b> <a href="{{ f.photos_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ f.photos_url|truncate(80) }}</a> <span class="small muted">(opens the client's link; check it's theirs before downloading anything)</span></p>{% endif %}
+  {% for key, label in SECTIONS %}{% set sec = live|selectattr('section', 'equalto', key)|list %}{% if sec %}
+  <h3 class="qn-ah">{{ label }}</h3>
+  {% for q in sec %}{% set a = ans.get(q.id) %}
+  <article class="qn-a{{ ' empty-a' if not a }}" id="a{{ q.id }}">
+    <p class="qn-text">{{ q.text }}</p>
+    {% if a %}<div class="qn-val">{{ a.value }}</div>
+      <div class="qn-meta"><span>Saved {{ fmt_ago(a.saved_at) }}</span>{% if q.feeds %}<span class="qn-feeds">Feeds: {{ q.feeds }}</span>{% endif %}
+        {% if a.checked_at %}<span class="qn-ok">Confirmed by {{ a.checked_by }}</span>{% if owner %}<form method="post" action="{{ url_for('cc_qn_confirm', fid=f.id) }}" class="qn-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="link-btn" name="undo" value="{{ q.id }}">Undo</button></form>{% endif %}
+        {% elif owner %}<form method="post" action="{{ url_for('cc_qn_confirm', fid=f.id) }}" class="qn-inline"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="link-btn" name="qid" value="{{ q.id }}">Confirm</button></form>{% else %}<span class="qn-edited">Not checked</span>{% endif %}</div>
+    {% else %}<p class="small muted">Not answered</p>{% endif %}
+  </article>
+  {% endfor %}{% endif %}{% endfor %}
+</section>
+{% endif %}
+{% endif %}
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.querySelector(b.dataset.copy), t = el.value, label = b.textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied'; },
+      function () { el.classList.remove('qn-hidden'); el.select(); document.execCommand('copy'); b.textContent = 'Copied'; });
+    setTimeout(function () { b.textContent = label; }, 1800);
+  });
+});
+</script>
 
 {% if busy %}<script>
 (function () { var box = document.getElementById('qn-busy'), last = '{{ f.status }}';

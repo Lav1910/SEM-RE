@@ -45,7 +45,9 @@ SECTION_BLURBS = {
 }
 KINDS = {"short": "Short answer", "long": "Long answer", "choice": "Choice", "yesno": "Yes / no", "number": "Number", "date": "Date"}
 STATUS_LABELS = {"inputs": "Checking details", "queued": "Waiting to research", "researching": "Researching", "drafting": "Drafting questions",
-                 "draft": "Draft ready", "failed": "Failed"}
+                 "draft": "Draft ready", "failed": "Failed", "published": "Sent", "opened": "Opened", "partly": "Partly answered",
+                 "answered": "Answered", "closed": "Closed", "expired": "Link expired"}
+LIVE = ("published", "answered")  # a client link that works (until it expires)
 BUSY = ("queued", "researching", "drafting")
 
 # what a run costs (USD), from DataForSEO's pricing page (checked 18 Dec 2026) and typical AI usage
@@ -223,6 +225,8 @@ def discard(fid):
     f = form(fid)
     if not f or f["status"] in BUSY:
         raise Refused("A running questionnaire can't be removed. Wait for it to finish.")
+    if f["status"] in LIVE:
+        raise Refused("Close the client's link before removing this questionnaire.")
     for t in ("qn_answers", "qn_questions", "qn_research"):
         db.x(f"DELETE FROM {t} WHERE form_id=?", (fid,))
     db.x("DELETE FROM qn_forms WHERE id=?", (fid,))
@@ -679,11 +683,240 @@ def overview():
     for r in db.q("SELECT * FROM qn_forms ORDER BY created_at DESC"):
         latest.setdefault(r["client_id"], dict(r))
     counts = {r["form_id"]: r["n"] for r in db.q("SELECT form_id, COUNT(*) AS n FROM qn_questions WHERE removed=0 GROUP BY form_id")}
+    answered = {r["form_id"]: r["n"] for r in db.q("SELECT form_id, COUNT(*) AS n FROM qn_answers GROUP BY form_id")}
     out = []
     for c in db.q("SELECT id, name, domain, package, am_id FROM cc_clients WHERE status='active' ORDER BY LOWER(name)"):
         c = dict(c)
         f = latest.get(c["id"])
         c["form"] = f
         c["questions"] = counts.get(f["id"], 0) if f else 0
+        c["answered"] = answered.get(f["id"], 0) if f else 0
+        c["shown_status"] = display_status(f, c["answered"]) if f else None
         out.append(c)
     return out
+
+
+# ---------------------------------------------------------------- the client's private link (change 108)
+MAX_ANSWER = 6000        # characters in one answer
+MAX_SAVES = 600          # saves per form in 10 minutes (typing autosaves; this only stops abuse)
+NOTIFY_GAP = 30 * 60     # the AM hears about a send at most every 30 minutes
+URL_RX = re.compile(r"^https?://[^\s<>\"']{4,490}$", re.I)
+
+
+def publish(fid, by):
+    """Freeze the questions and the client's theme and make the private link."""
+    from . import theme
+    f = form(fid)
+    if not f or f["status"] != "draft":
+        raise Refused("Only a draft can be published.")
+    if not questions(fid):
+        raise Refused("Add at least one question first.")
+    days = settings()["expiry_days"]
+    db.x("""UPDATE qn_forms SET status='published', token=?, theme=?, published_by=?, published_at=?, expires_at=?, closed_at=NULL,
+            updated_at=? WHERE id=?""",
+         (new_token(), json.dumps(theme.theme_for(f["client_id"])), by, now(), now() + days * 86400, now(), fid))
+
+
+def new_link(fid, by):
+    """A fresh link (the old one stops working): for a link sent to the wrong person, or to reopen a closed one."""
+    f = form(fid)
+    if not f or not f["token"]:
+        raise Refused("This questionnaire hasn't been published.")
+    status = "answered" if f["submitted_at"] else "published"
+    db.x("UPDATE qn_forms SET token=?, status=?, expires_at=?, closed_at=NULL, updated_at=? WHERE id=?",
+         (new_token(), status, now() + settings()["expiry_days"] * 86400, now(), fid))
+
+
+def close(fid, by):
+    f = form(fid)
+    if not f or f["status"] not in LIVE:
+        raise Refused("This link isn't open.")
+    db.x("UPDATE qn_forms SET status='closed', closed_at=?, updated_at=? WHERE id=?", (now(), now(), fid))
+
+
+def by_token(token):
+    if not token or len(token) < 20 or len(token) > 64:
+        return None
+    r = db.q("SELECT id FROM qn_forms WHERE token=?", (token,), one=True)
+    return form(r["id"]) if r else None
+
+
+def link_state(f):
+    """'ok', 'closed' or 'expired' for a published form."""
+    if f["status"] == "closed":
+        return "closed"
+    if f["status"] not in LIVE:
+        return "closed"
+    if f["expires_at"] and f["expires_at"] < now():
+        return "expired"
+    return "ok"
+
+
+def answers(fid):
+    return {r["question_id"]: dict(r) for r in db.q("SELECT * FROM qn_answers WHERE form_id=?", (fid,))}
+
+
+def display_status(f, answered=0):
+    """What the lists show: Sent / Opened / Partly answered / Answered / Closed / Link expired, else the build status."""
+    if f["status"] == "closed":
+        return "closed"
+    if f["status"] in LIVE:
+        if f["expires_at"] and f["expires_at"] < now() and not f["submitted_at"]:
+            return "expired"
+        if f["submitted_at"]:
+            return "answered"
+        if answered:
+            return "partly"
+        return "opened" if f["opened_at"] else "published"
+    return f["status"]
+
+
+def mark_open(f):
+    db.x("UPDATE qn_forms SET opened_at=COALESCE(opened_at, ?), last_seen_at=?, visits=visits+1 WHERE id=?", (now(), now(), f["id"]))
+
+
+def _throttle(f):
+    t = now()
+    if not f["saves_at"] or t - f["saves_at"] > 600:
+        db.x("UPDATE qn_forms SET saves_at=?, saves_n=1 WHERE id=?", (t, f["id"]))
+        return
+    if (f["saves_n"] or 0) >= MAX_SAVES:
+        raise Refused("Too many saves in a short time. Wait a few minutes and try again.")
+    db.x("UPDATE qn_forms SET saves_n=saves_n+1 WHERE id=?", (f["id"],))
+
+
+def clean_answer(q, value):
+    """The client's answer in the shape its question expects. Raises Refused if it doesn't fit."""
+    v = (value or "").replace("\r\n", "\n").strip()
+    if not v:
+        return ""
+    if len(v) > MAX_ANSWER:
+        raise Refused(f"That answer is too long (over {MAX_ANSWER} characters).")
+    kind = q["kind"]
+    if kind == "choice" and v not in (q.get("options_j") or _j(q.get("options"), [])):
+        raise Refused("Pick one of the options.")
+    if kind == "yesno" and v not in ("Yes", "No"):
+        raise Refused("Pick yes or no.")
+    if kind == "number" and not re.fullmatch(r"-?\d{1,12}([.,]\d{1,4})?", v.replace(",", "")):
+        raise Refused("Enter a number.")
+    if kind == "date":
+        try:
+            datetime.date.fromisoformat(v)
+        except ValueError:
+            raise Refused("Enter a date.")
+    if kind == "short":
+        v = re.sub(r"\s+", " ", v)[:600]
+    return v
+
+
+def save_answer(f, qid, value):
+    """One answer from the client's link (autosave). An answer the team had confirmed goes back to unconfirmed if it changes."""
+    if link_state(f) != "ok":
+        raise Refused("This link has closed.")
+    q = next((x for x in questions(f["id"]) if x["id"] == qid), None)
+    if not q:
+        raise Refused("That question isn't on this form.")
+    _throttle(f)
+    v = clean_answer(q, value)
+    old = db.q("SELECT value FROM qn_answers WHERE question_id=?", (qid,), one=True)
+    if not v:
+        db.x("DELETE FROM qn_answers WHERE question_id=?", (qid,))
+    elif old and old["value"] == v:
+        pass
+    elif old:
+        db.x("UPDATE qn_answers SET value=?, saved_at=?, checked_by=NULL, checked_at=NULL WHERE question_id=?", (v, now(), qid))
+    else:
+        db.x("INSERT INTO qn_answers (question_id, form_id, value, saved_at) VALUES (?,?,?,?)", (qid, f["id"], v, now()))
+    db.x("UPDATE qn_forms SET last_seen_at=? WHERE id=?", (now(), f["id"]))
+    return v
+
+
+def save_photos(f, url):
+    if link_state(f) != "ok":
+        raise Refused("This link has closed.")
+    _throttle(f)
+    u = (url or "").strip()
+    if u and not URL_RX.match(u):
+        raise Refused("Paste the full link, starting with https://")
+    db.x("UPDATE qn_forms SET photos_url=?, last_seen_at=? WHERE id=?", (u or None, now(), f["id"]))
+    return u
+
+
+def submit(f):
+    """The client pressed Send. They can keep editing until the link closes; each send tells the AM (at most every 30 min)."""
+    if link_state(f) != "ok":
+        raise Refused("This link has closed.")
+    db.x("UPDATE qn_forms SET status='answered', submitted_at=?, last_seen_at=?, updated_at=? WHERE id=?", (now(), now(), now(), f["id"]))
+    f = form(f["id"])
+    if not f["notified_at"] or now() - f["notified_at"] > NOTIFY_GAP:
+        if notify(f):
+            db.x("UPDATE qn_forms SET notified_at=? WHERE id=?", (now(), f["id"]))
+    return f
+
+
+def recipients(f):
+    """The client's AM and whoever published the form."""
+    out = []
+    c = db.q("SELECT am_id FROM cc_clients WHERE id=?", (f["client_id"],), one=True)
+    if c and c["am_id"]:
+        p = db.q("SELECT email FROM cc_people WHERE id=? AND active=1", (c["am_id"],), one=True)
+        if p and p["email"]:
+            out.append(p["email"])
+    if f.get("published_by"):
+        out.append(f["published_by"])
+    return [e for e in dict.fromkeys(x.strip().lower() for x in out) if "@" in e]
+
+
+def notify(f):
+    """Email the AM that answers arrived. Never includes the answers themselves (they stay in Keystone)."""
+    import os
+    from html import escape
+    from webapp import mailer
+    to = recipients(f)
+    if not to:
+        return False
+    c = db.q("SELECT name FROM cc_clients WHERE id=?", (f["client_id"],), one=True)
+    n = db.q("SELECT COUNT(*) AS n FROM qn_answers WHERE form_id=?", (f["id"],), one=True)["n"]
+    total = len(questions(f["id"]))
+    base = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    link = f"{base}/delivery/questionnaires/form/{f['id']}?tab=answers"
+    subject = f"{c['name']} answered their content questionnaire ({n} of {total})"
+    text = f"{c['name']} sent their questionnaire answers: {n} of {total} questions answered.\n\nRead and confirm them in Keystone: {link}"
+    ok = False
+    for addr in to:
+        try:
+            mailer.send(addr, subject, text, f"<p>{escape(text.splitlines()[0])}</p><p><a href=\"{escape(link)}\">Read and confirm them in Keystone</a></p>")
+            ok = True
+        except Exception:  # noqa: BLE001  (email trouble must never lose the client's answers)
+            log.exception("questionnaire %s: couldn't email %s", f["id"], addr)
+    return ok
+
+
+def confirm(fid, qids, by):
+    """The team has checked these answers against what they know: they can now be used as facts."""
+    ids = [int(q) for q in qids if str(q).isdigit()]
+    for qid in ids:
+        db.x("UPDATE qn_answers SET checked_by=?, checked_at=? WHERE question_id=? AND form_id=? AND checked_at IS NULL", (by, now(), qid, fid))
+    return len(ids)
+
+
+def unconfirm(fid, qid):
+    db.x("UPDATE qn_answers SET checked_by=NULL, checked_at=NULL WHERE question_id=? AND form_id=?", (qid, fid))
+
+
+def answers_text(f, c):
+    """All answers as plain text, for writers (Copy all answers)."""
+    a = answers(f["id"])
+    lines = [f"{c['name']} · content questionnaire answers", ""]
+    for key, label in SECTIONS:
+        sec = [q for q in questions(f["id"]) if q["section"] == key]
+        if not sec:
+            continue
+        lines.append(label.upper())
+        for q in sec:
+            lines.append(f"Q: {q['text']}")
+            lines.append(f"A: {(a.get(q['id']) or {}).get('value') or '(not answered)'}")
+            lines.append("")
+    if f.get("photos_url"):
+        lines.append(f"Photos: {f['photos_url']}")
+    return "\n".join(lines).strip()

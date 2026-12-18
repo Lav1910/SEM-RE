@@ -1,0 +1,32 @@
+<!doctype html>
+{# change 108: a closed or expired questionnaire link, in the client's own look #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ c.name }} · Questionnaire closed</title>
+{% if fonts_url %}<link rel="stylesheet" href="{{ fonts_url }}">{% endif %}
+<style>
+:root { --d:{{ t.deep }}; --od:{{ t.on_deep }}; --p:{{ t.primary }}; --ink:{{ t.ink }}; --m:{{ t.muted }}; --bg:{{ t.surface }};
+  --h:"{{ t.font_head }}", system-ui, sans-serif; --b:"{{ t.font_body }}", system-ui, sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; display:grid; place-items:center; background:linear-gradient(135deg, var(--d), color-mix(in srgb, var(--d) 62%, #000));
+  color:var(--od); font:16px/1.6 var(--b); padding:24px; }
+.card { max-width:520px; text-align:center; }
+.logo { display:inline-flex; height:64px; min-width:64px; max-width:230px; padding:10px 14px; border-radius:14px; background:#fff; align-items:center; justify-content:center; margin-bottom:28px; }
+.logo img { max-height:44px; max-width:200px; object-fit:contain; }
+.label { font:600 12px var(--b); letter-spacing:.16em; text-transform:uppercase; color:color-mix(in srgb, var(--p) 55%, #fff); }
+h1 { font:600 clamp(26px, 5vw, 36px)/1.2 var(--h); margin:10px 0 12px; }
+p { margin:0; opacity:.85; }
+</style>
+</head>
+<body>
+<main class="card">
+  <span class="logo"><img src="{{ logo_url }}" alt="{{ c.name }}" onerror="this.parentNode.style.display='none'"></span>
+  <div class="label">Content questionnaire</div>
+  <h1>{{ 'This link has expired' if state == 'expired' else 'This questionnaire is closed' }}</h1>
+  <p>Thank you{{ ',' }} {{ c.name }}. If you still have answers to share, reply to your account manager at Home Builder Marketers and we'll send you a new link.</p>
+</main>
+</body>
+</html>

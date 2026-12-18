@@ -257,6 +257,10 @@ LATER_COLUMNS = {
     # change 87: which connected Google account sees this profile / property (NULL = the main account)
     "cc_gbp_locations": [("via", "TEXT")],
     "cc_ga4_properties": [("via", "TEXT")],
+    # change 108: the client's private questionnaire link
+    "qn_forms": [("opened_at", "REAL"), ("last_seen_at", "REAL"), ("submitted_at", "REAL"), ("photos_url", "TEXT"),
+                 ("visits", "INTEGER NOT NULL DEFAULT 0"), ("saves_at", "REAL"), ("saves_n", "INTEGER NOT NULL DEFAULT 0"),
+                 ("notified_at", "REAL")],
 }
 
 
