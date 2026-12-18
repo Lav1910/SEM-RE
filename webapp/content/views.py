@@ -317,6 +317,11 @@ def ct_settings():
                 return redirect(url_for("ct_settings"))
             save_settings("caps", vals)
             log("ai_caps", actor=_me(), role="admin", detail=vals)
+        elif act == "images":  # change 114: owners switch AI images on or off (the monthly image cap still applies)
+            on = request.form.get("on") == "1"
+            save_settings("images", {"enabled": on})
+            log("ai_images", actor=_me(), role="admin", detail={"enabled": on})
+            flash("AI images are on. Each client's monthly image cap still applies." if on else "AI images are off.", "ok")
         elif act == "models":
             vals = {k: (request.form.get(k) or "").strip()[:80] for k in S["models"] if (request.form.get(k) or "").strip()}
             save_settings("models", vals)
