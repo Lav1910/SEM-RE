@@ -108,6 +108,7 @@ a { color:var(--q-link); }
 .foot .label { font-size:11px; letter-spacing:.14em; font-weight:500; }
 .fstate { display:block; min-height:18px; margin-top:6px; font-size:13px; color:var(--q-muted); }
 .fstate.bad { color:#B42318; }
+.preview-note.practice { background:#E6F4F4; color:#0A4D4F; }
 .preview-note { background:#FFF4D6; color:#5A4300; font:600 13px system-ui, sans-serif; text-align:center; padding:8px 12px; }
 
 @media (max-width: 760px) {
@@ -127,7 +128,7 @@ a { color:var(--q-link); }
 </head>
 <body>
 {% set ans = ans or {} %}
-{% if team_view %}<div class="preview-note">You're viewing {{ c.name }}'s live form as the team: it's read-only for you, and your visit isn't counted.</div>{% endif %}
+{% if team_view %}<div class="preview-note practice">Practice mode: you're on the HBM team, so you can try everything here, but nothing you type is saved or sent and your visit isn't counted. {{ c.name }} sees the same form with saving switched on.</div>{% endif %}
 {% if preview %}<div class="preview-note">Preview{% if sample %} with sample questions{% endif %}: this is how {{ c.name }} will see the form. Nothing typed here is saved.</div>{% endif %}
 <header class="cover">
   <svg class="arcs" viewBox="0 0 640 640" aria-hidden="true"><circle cx="320" cy="320" r="318" fill="none" stroke="currentColor" stroke-opacity=".10"/><circle cx="320" cy="320" r="250" fill="none" stroke="currentColor" stroke-opacity=".08"/><circle cx="320" cy="320" r="182" fill="none" stroke="currentColor" stroke-opacity=".06"/></svg>
@@ -175,11 +176,11 @@ a { color:var(--q-link); }
       {% if q.kind in ('choice', 'yesno') %}
       <div class="qt" id="{{ fid }}-l"><b>{{ n.q }}.</b><strong>{{ q.text }}</strong></div>
       {% if q.help %}<span class="help">{{ q.help }}</span>{% endif %}
-      <div class="choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}" data-qid="{{ q.id }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}" {{ 'checked' if ans.get(q.id) == o }} {{ 'disabled' if not live and not preview }}><span>{{ o }}</span></label>{% endfor %}</div>
+      <div class="choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}" data-qid="{{ q.id }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}" {{ 'checked' if ans.get(q.id) == o }} {{ 'disabled' if not live and not preview and not team_view }}><span>{{ o }}</span></label>{% endfor %}</div>
       {% else %}
       <label class="qt" for="{{ fid }}"><b>{{ n.q }}.</b><strong>{{ q.text }}</strong></label>
       {% if q.help %}<span class="help" id="{{ fid }}-h">{{ q.help }}</span>{% endif %}
-      {% set ro = 'readonly' if not live and not preview else '' %}
+      {% set ro = 'readonly' if not live and not preview and not team_view else '' %}
       {% if q.kind == 'long' %}<textarea class="ta" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" maxlength="6000" {{ ro }} {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{{ ans.get(q.id, '') }}</textarea>
       {% elif q.kind == 'number' %}<input class="in narrow" type="text" inputmode="decimal" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" value="{{ ans.get(q.id, '') }}" {{ ro }} {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>
       {% elif q.kind == 'date' %}<input class="in narrow" type="date" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" value="{{ ans.get(q.id, '') }}" {{ ro }}>
@@ -200,7 +201,7 @@ a { color:var(--q-link); }
     <div class="q">
       <label class="qt" for="q-photos"><strong>Link to a folder of recent project photos</strong></label>
       <span class="help" id="q-photos-h">Google Drive, Dropbox, OneDrive or iCloud. Set it to "anyone with the link can view". Before and after shots, finished rooms and work in progress are all great.</span>
-      <input class="in" type="url" inputmode="url" id="q-photos" name="photos" data-photos="1" placeholder="https://drive.google.com/…" maxlength="490" value="{{ photos_url or '' }}" aria-describedby="q-photos-h" {{ 'readonly' if not live and not preview }}>
+      <input class="in" type="url" inputmode="url" id="q-photos" name="photos" data-photos="1" placeholder="https://drive.google.com/…" maxlength="490" value="{{ photos_url or '' }}" aria-describedby="q-photos-h" {{ 'readonly' if not live and not preview and not team_view }}>
       <span class="fstate" aria-live="polite"></span>
     </div>
   </section>
@@ -209,8 +210,8 @@ a { color:var(--q-link); }
     <div id="q-send-text"><span class="label">{{ 'Sent' if submitted else 'Ready when you are' }}</span>
       <h3>{{ 'Thank you. Your answers are with Home Builder Marketers.' if submitted else 'Send your answers to Home Builder Marketers' }}</h3>
       <p>{{ 'You can still change anything here and send again. Questions? Reply to your account manager.' if submitted else 'You can send part of it now and finish later. Questions? Reply to your account manager.' }}</p></div>
-    <div><button class="btn" type="button" id="q-send" {{ 'disabled' if not live }}>{{ 'Send again' if submitted else 'Send my answers' }}</button>
-      <span class="saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else ('Read-only for the team' if team_view else 'Saved as you type') }}</span></div>
+    <div><button class="btn" type="button" id="q-send" {{ 'disabled' if not live and not team_view }}>{{ 'Send again' if submitted else 'Send my answers' }}</button>
+      <span class="saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else ('Practice mode: nothing is saved' if team_view else 'Saved as you type') }}</span></div>
   </section>
 
   <footer class="foot"><span class="label">{{ c.name }} · Content questionnaire · Prepared by Home Builder Marketers</span><span class="label">{{ today }}</span></footer>
@@ -279,6 +280,21 @@ a { color:var(--q-link); }
     }, pending ? 900 : 0);
   });
   window.addEventListener('beforeunload', function (e) { if (pending || Object.keys(timers).length) { e.preventDefault(); e.returnValue = ''; } });
+  {% elif team_view %}
+  /* practice mode for the team: everything responds, nothing is sent to Keystone */
+  var saved = document.getElementById('q-saved'), btn = document.getElementById('q-send');
+  document.querySelectorAll('.ta[data-qid], .in[data-qid], .in[data-photos], .choices[data-qid]').forEach(function (el) {
+    el.addEventListener(el.classList.contains('choices') ? 'change' : 'input', function () {
+      var st = el.closest('.q').querySelector('.fstate'); st.textContent = 'Practice: not saved';
+    });
+  });
+  btn.addEventListener('click', function () {
+    var box = document.getElementById('q-send-text');
+    box.querySelector('.label').textContent = 'Sent (practice)';
+    box.querySelector('h3').textContent = 'Thank you. Your answers are with Home Builder Marketers.';
+    box.querySelector('p').textContent = 'This is what the client sees after sending. In practice mode nothing was sent and no one was emailed.';
+    btn.textContent = 'Send again'; saved.textContent = 'Practice mode: nothing was sent';
+  });
   {% endif %}
 })();
 </script>
