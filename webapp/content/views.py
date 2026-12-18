@@ -3,6 +3,7 @@
 the provider "Test" buttons on the AI settings page (one tiny request each, logged with its cost)."""
 import functools
 import hashlib
+import json
 import os
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
@@ -354,9 +355,29 @@ def ct_rules():
         if g.ct_role != "admin":
             abort(404)
         if request.form.get("action") == "approve" and text:
-            save_settings("rules", {"status": "approved", "approved_by": _me(), "approved_at": now(), "sha": sha})
-            log("rules_approved", actor=_me(), role="admin", detail={"sha": sha})
-            flash("Writing rules approved. Every draft is now edited against this version.", "ok")
+            # change 100 fix: an approval is for the exact version the page showed. A page opened before the file changed
+            # can't approve the newer text, and an already approved version isn't approved twice.
+            shown = (request.form.get("version") or "").strip()[:64]
+            if shown != sha:
+                log("rules_approval_refused", actor=_me(), role="admin", detail={"reason": "stale", "shown": shown or None, "current": sha})
+                flash(f"Nothing was approved: this page showed version {shown or '(none)'}, but the rules are now version {sha}. "
+                      "Read the current version below, then approve it if it's right.", "bad")
+            elif S.get("status") == "approved" and S.get("sha") == sha:
+                log("rules_approval_refused", actor=_me(), role="admin", detail={"reason": "already_approved", "shown": shown, "current": sha})
+                flash(f"Version {sha} is already approved, so nothing changed.", "ok")
+            else:
+                save_settings("rules", {"status": "approved", "approved_by": _me(), "approved_at": now(), "sha": sha})
+                log("rules_approved", actor=_me(), role="admin", detail={"sha": sha, "shown": shown})
+                flash(f"Writing rules version {sha} approved. Every draft is now edited against this version.", "ok")
         return redirect(url_for("ct_rules"))
     current = S.get("status") == "approved" and S.get("sha") == sha
-    return render_template("ct_rules.html", html=markdown.render(text) if text else "", S=S, current=current, sha=sha)
+    history = [dict(r) for r in db.q("SELECT actor, action, detail, at FROM ct_events WHERE action IN ('rules_approved', 'rules_approval_refused') ORDER BY at DESC LIMIT 20")]
+    from webapp.cc.core import TZ
+    import datetime as _dt
+    for h in history:
+        h["when"] = _dt.datetime.fromtimestamp(h["at"], TZ).strftime("%b %-d, %Y %H:%M %Z")
+        try:
+            h["d"] = json.loads(h["detail"] or "{}")
+        except ValueError:
+            h["d"] = {}
+    return render_template("ct_rules.html", html=markdown.render(text) if text else "", S=S, current=current, sha=sha, history=history)

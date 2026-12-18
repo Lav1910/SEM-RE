@@ -190,10 +190,13 @@ class Access(WithApp):
     def test_rules_page_and_approval(self):
         with self.env():
             self.assertIn("Never invent warranties", self.client("ctam").get("/content/rules").get_data(as_text=True))
-            self.client("ctam").post("/content/rules", data={"csrf": "t", "action": "approve"})
-            from webapp.content.core import settings
+            from webapp.content import drafting
+            from webapp.content.core import save_settings, settings
+            save_settings("rules", {"status": "draft", "sha": None})
+            shown = drafting.rules()[1]  # the version the page shows (approval now has to name it)
+            self.client("ctam").post("/content/rules", data={"csrf": "t", "action": "approve", "version": shown})
             self.assertNotEqual(settings()["rules"]["status"], "approved")
-            self.client("ctboss").post("/content/rules", data={"csrf": "t", "action": "approve"})
+            self.client("ctboss").post("/content/rules", data={"csrf": "t", "action": "approve", "version": shown})
             self.assertEqual(settings()["rules"]["approved_by"], "ctboss@homebuildermarketers.com")
 
 

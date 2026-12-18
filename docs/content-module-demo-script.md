@@ -2,7 +2,10 @@
 
 Every number below comes from the content-staging branch on Dec 18, 2026. Run the demo on `http://127.0.0.1:8110/content`, signed in.
 
-**Before the demo (not on camera):** verify Bulger's facts F5 (primary service), F15 (12-step process), F17 (permits) and F21 (words to avoid). Then press **Write a new version** on the blog (item 1), using the same note. It takes 1–2 minutes and about $0.11. Read the claims and costs for step 3 off that page; they replace the version-2 numbers below.
+**Already done on staging:**
+- Bulger's facts F5 (primary service), F15 (client process), F17 (permits in pre-construction prep) and F21 (words to avoid) were verified against the Oct 20 onboarding source. F6 (snow clearing) stays unverified.
+- Version 3 of the blog was written and checked with only those facts.
+- Writing rules version `2fff5f97fdd0` is the one in use. Its approval history is on the Writing rules page.
 
 ---
 
@@ -31,19 +34,21 @@ Every number below comes from the content-staging branch on Dec 18, 2026. Run th
 
 ## 1:15–2:30 · A draft, its claims check and the cost of each call
 
-- Open the blog: **"Planning a Winnipeg Backyard Renovation in Winter"**. It was the top idea without a clash.
-- Point at the **Facts check** panel.
-  - > "Every claim about the client has to match a verified fact. Green means backed by a verified fact, amber needs a fact verified, red has nothing behind it. Amber or red blocks approval."
-  - The proof, from staging: a test sentence was run through the check. "Design-build firm", "3D design model" and "permits and utility locates" each came back **needs verification**, pointing at their facts. "25 years of experience" and "lifetime warranty" came back **unsupported**. **5 problems blocked approval, for $0.008.**
-  - > "Before the facts were verified, the writer wouldn't state them. It wrote 'ask Bulger whether…' instead. Once you verify, the next version states them and they turn green."
+- Open the blog, **"Planning a Winnipeg Backyard Renovation in Winter"**, at version 3.
+- Point at the **Facts check** panel: **passed, 5 claims supported by verified facts.**
+  - "Bulger Brothers Landscaping is a design-build firm for outdoor living." → **F5, F21**
+  - "For its design-build projects, … an on-site design consultation, then builds and presents a 3D design model before the proposal and construction." → **F15**
+  - "Pre-construction prep includes site mapping, permits and utility locates before construction starts." → **F15, F17**
+  - > "It says permits are part of prep. It doesn't say who handles them, because the facts don't say that."
+- > "Before those facts were verified, version 2 wouldn't state them; it asked the reader to check instead. And in a test, invented claims like '25 years of experience' and 'a lifetime warranty' came back **unsupported** and blocked approval."
 - Scroll to **AI calls for this item**:
-  - version 1: draft **$0.0491**, edit **$0.0513**, check **$0.0200**, check again **$0.0093**
-  - version 2: draft **$0.0513**, edit **$0.0529**, check **$0.0099**
-  - **Blog total so far: $0.24.**
+  - version 3: draft **$0.0500**, edit **$0.0530**, check **$0.0135**
+  - the blog's three versions together: **$0.36**
 - Open the GBP post, **"Before Snow Clearing Begins, Pick a Place for the Snow"**.
-  - It has no contact details in the text, and its link carries `utm_campaign=gbp&utm_content=post-2026-12-snow-removal-winnipeg`.
-  - The draft, edit and check together cost **$0.079**.
-- > "All AI spend on staging so far: **$0.52**. Caps are $25 text and $15 images per client per month, and images are switched off."
+  - It has no contact details in the text. That's HBM's conservative rule: Google may remove posts with unverified contact details, so the call goes on the Call button.
+  - Its link carries `utm_campaign=gbp&utm_content=post-2026-12-snow-removal-winnipeg`.
+  - It wasn't rewritten, because snow clearing (F6) isn't verified.
+- > "All AI spend on staging so far: **$0.64**. Caps are $25 text and $15 images per client per month, and images are switched off."
 
 ## 2:30–3:00 · Someone else can run it
 
@@ -54,3 +59,4 @@ Every number below comes from the content-staging branch on Dec 18, 2026. Run th
   - > "It runs on a copy of Keystone's data."
   - > "It never writes to ClickUp or posts to a client's site."
   - > "Words a client doesn't want, like 'landscaper' or 'cheap' for Bulger, block approval."
+  - > "The rules can only be approved in the exact version shown on the page."

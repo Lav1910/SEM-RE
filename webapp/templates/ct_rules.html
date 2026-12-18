@@ -2,8 +2,18 @@
 {% block ct_title %}Writing rules{% endblock %}
 {% block ct_h1 %}Writing rules{% endblock %}
 {% block ct_sub %}What every blog and GBP post is edited and checked against. {% if current %}Approved by {{ S.approved_by }} on {{ fmt_date(S.approved_at, True) }}.{% elif S.status == 'approved' %}Changed since it was approved: needs approving again.{% else %}Draft: waiting for Lav's approval.{% endif %}{% endblock %}
-{% block ct_meta %}{% if ct_role == 'admin' and not current and html %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="approve"><button class="btn btn-primary btn-small" type="submit">Approve this version</button></form>{% endif %}{% endblock %}
+{% block ct_meta %}{% if ct_role == 'admin' and not current and html %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="approve"><input type="hidden" name="version" value="{{ sha }}"><button class="btn btn-primary btn-small" type="submit">Approve version {{ sha }}</button></form>{% endif %}{% endblock %}
 {% block ct %}
 <section class="card ct-rules">{% if html %}{{ html|safe }}{% else %}<p class="muted">The rules file is missing (docs/content-writing-rules.md).</p>{% endif %}
 <p class="small muted">Version {{ sha }}. Edit docs/content-writing-rules.md to change it; a changed file needs approving again.</p></section>
+{% if history %}
+<section class="card">
+  <h2>Approval history</h2>
+  <table class="cc-table"><thead><tr><th scope="col">When</th><th scope="col">Account</th><th scope="col">What happened</th><th scope="col">Version</th></tr></thead>
+  <tbody>{% for h in history %}<tr><td>{{ h.when }}</td><td>{{ h.actor }}</td>
+    <td>{% if h.action == 'rules_approved' %}Approved{% if h.d.how %} <span class="cc-sub">{{ h.d.how }}</span>{% endif %}{% elif h.d.reason == 'stale' %}Refused: the page showed an older version ({{ h.d.shown or 'none' }}){% else %}Refused: already approved{% endif %}</td>
+    <td>{{ h.d.sha or h.d.current }}</td></tr>{% endfor %}</tbody></table>
+  <p class="small muted">The account shown is the signed-in account that sent the action.</p>
+</section>
+{% endif %}
 {% endblock %}
