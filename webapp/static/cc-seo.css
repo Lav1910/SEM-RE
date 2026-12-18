@@ -86,3 +86,11 @@
   .seo-cols { display:none; } .seo-row { grid-template-columns:14px minmax(0, 1fr) auto; } .seo-row .seo-date:first-of-type, .seo-row .seo-prio { display:none; }
 }
 .seo-ctable th { white-space:nowrap; padding-right:14px; }
+
+/* change 103: type of work. A quiet label in the row; the filter does the sorting */
+.seo-kind { display:inline-block; margin-left:8px; font-size:11px; font-weight:500; padding:1px 7px; border-radius:4px;
+  background:color-mix(in srgb, var(--k, var(--muted)) 14%, transparent); color:color-mix(in srgb, var(--k, var(--muted)) 75%, var(--ink)); vertical-align:1px; }
+.seo-kind-t { color:var(--ink); opacity:.75; }
+.k-content { --k:#0FB2B5; } .k-technical { --k:#6E7FD8; } .k-local { --k:#2E9E6A; } .k-links { --k:#B07A2A; }
+.k-strategy { --k:#8A6BC7; } .k-tracking { --k:#C2557A; } .k-aeo { --k:#0A8F91; } .k-access { --k:#7A898B; }
+.k-review { --k:#A45B06; } .k-general { --k:#7A898B; }

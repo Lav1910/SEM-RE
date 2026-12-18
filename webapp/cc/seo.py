@@ -31,6 +31,7 @@ from .core import now
 from .sources import clickup, clickup_write
 
 FRESH_SECONDS = 120
+FRESH_LIVE_SECONDS = 30 * 60
 SEO_YES = re.compile(r"\b(seo|content|blogs?|gbp|gmb|google business|business profile|local|technical|on[- ]?page|off[- ]?page|"
                      r"links?|backlinks?|link building|citations?|aeo|geo|ai visibility|keywords?|reports?|reporting|schema)\b", re.I)
 SEO_ALWAYS = re.compile(r"\bseo\b", re.I)
@@ -148,6 +149,56 @@ def clients_overview():
     return out
 
 
+# ---------------------------------------------------------------- task types (change 103)
+# First match wins, so the specific kinds come before the broad ones ("Review replies" is GBP work, not a review step;
+# "Upload & Technical Setup" is technical even under a blog). Read from the task's name, then its parent's, then its list's.
+TASK_TYPES = [
+    ("general", "General SEO", r"monthly seo deliverables|seo work bundle|^seo\s*#?\d*$|game plan"),
+    ("aeo", "AI search", r"\baeo\b|\bgeo\b|ai (search|overview|mode|visibility)|chatgpt|perplexity|\bllm|answer engine"),
+    ("local", "Local & GBP", r"\bgmb\b|\bgbp\b|google business|business profile|review (replies|requests|responses?)|\breviews\b|google review|"
+                             r"\bnap\b|citation|local pack|maps? (rank|pack)|bing places|apple (business|maps)"),
+    ("links", "Links", r"link ?building|backlink|outreach|guest post|\bpr\b|digital pr|press release|directory|directories|haro|mentions?\b"),
+    ("technical", "Technical", r"technical|\baudit\b|schema|index|sitemap|speed|core web vitals|redirect|robots|crawl|on-?page|"
+                               r"rank ?math|\bmeta\b|title tags?|canonical|broken|404|\bfix(es)?\b|upload|implementation|implement|"
+                               r"\bssl\b|https|mobile|alt text|internal link"),
+    ("tracking", "Tracking & reporting", r"report|tracking|\btrack\b|\bga4?\b|ga#|gtag|\bgtm\b|tag manager|search console|\bgsc\b|analytics|"
+                                          r"bing webmaster|conversion|calls and forms|\bleads?\b|se ranking|rank(ing)? track|\butm\b|\bkpi|"
+                                          r"dashboard|clarity|call ?rail|document findings"),
+    ("strategy", "Keywords & strategy", r"keyword|competit|cosmo|strategy|planning|\bplan\b|research|gap analysis|topic|"
+                                       r"content order|roadmap|serp"),
+    ("access", "Access & setup", r"\baccess\b|onboarding|confirm full access|general information|client portal|add client to|"
+                                 r"set ?up account|login"),
+    ("review", "Review & QA", r"\bqa\b|approval|approve|final review|content review|\breview\b|check\b|posted\??$|content score"),
+    ("content", "Content", r"blog|content|\bpages?\b|article|writ(e|ing|ten)|case stud|project page|\bfaq|copy|ebook|"
+                           r"home ?page|about us|contact us|services?\b|service area|gallery|portfolio|careers|our process|"
+                           r"refresh|thumbnail|landing|location|city|photos?|video"),
+]
+_TYPE_RX = [(k, re.compile(rx, re.I)) for k, _, rx in TASK_TYPES]
+TYPE_LABELS = {k: lab for k, lab, _ in TASK_TYPES}
+
+
+def _type_of(text):
+    for k, rx in _TYPE_RX:
+        if text and rx.search(text):
+            return k
+    return None
+
+
+def task_type(name, parent_name=None, list_name=None, tags=()):
+    """The kind of SEO work a task is (a key of TYPE_LABELS). Tags win (a ClickUp tag named like a type), then the
+    task's own name, then its parent task's, then its list's ("Written Content" lists are content); otherwise general."""
+    for g in tags or ():
+        k = _type_of(str(g))
+        if k:
+            return k
+    return _type_of(name) or _type_of(parent_name) or _type_of(_strip_client(list_name)) or "general"
+
+
+def _strip_client(list_name):
+    """'Anderson SEO New' -> 'SEO New': a client's name in the list name shouldn't decide the type."""
+    return re.sub(r"^\S+\s+", "", list_name or "")
+
+
 def board(cid):
     """One client's SEO work, shaped for the list and board views."""
     ls = [dict(r) for r in db.q("SELECT * FROM cc_lists WHERE client_id=? ORDER BY LOWER(name)", (cid,))]
@@ -173,6 +224,7 @@ def board(cid):
                         "clickup_id": (people.get(p.get("id")) or {}).get("clickup_id")} for p in _json(t["assignees"], [])]
         t["late"] = bool(t["due"] and t["due"] < t0 and t["status_type"] != "closed")
         t["parent_name"] = names.get(t["parent"]) if t["parent"] else None
+        t["type"] = task_type(t["name"], t["parent_name"], t["list_name"], t["tags_j"])
         tasks.append(t)
     # when the last full read of the folder finished (tasks carry the time it started, and a big folder can take minutes)
     src = db.q("SELECT last_ok FROM cc_sources WHERE client_id=? AND source='clickup'", (cid,), one=True)
@@ -191,8 +243,49 @@ def board(cid):
             key = (s.get("status") or "").lower()
             order.setdefault(key, (TYPE_ORDER.get(s.get("type") or "", 1), i, s))
     statuses = [v[2] for v in sorted(order.values(), key=lambda v: (v[0], v[1]))]
-    return {"lists": ls, "tasks": tasks, "statuses": statuses, "hidden": hidden, "fetched_at": fetched,
-            "stale": not fetched or t0 - fetched > FRESH_SECONDS}
+    counts = {}
+    for t in tasks:
+        if t["status_type"] != "closed":
+            counts[t["type"]] = counts.get(t["type"], 0) + 1
+    types = [{"key": k, "label": lab, "open": counts.get(k, 0)} for k, lab, _ in TASK_TYPES
+             if any(t["type"] == k for t in tasks)]
+    return {"lists": ls, "tasks": tasks, "statuses": statuses, "hidden": hidden, "fetched_at": fetched, "types": types,
+            "stale": not fetched or t0 - fetched > fresh_seconds()}
+
+
+def fresh_seconds():
+    """How old a client's tasks may be before opening it reads ClickUp again. With live updates on, ClickUp tells us
+    about changes as they happen and the background sweep catches anything missed, so a much longer window."""
+    return FRESH_LIVE_SECONDS if webhook() else FRESH_SECONDS
+
+
+# ---------------------------------------------------------------- keeping every client in step (change 103)
+SWEEP_EVERY = 300          # look for out-of-date clients at most every 5 minutes
+SWEEP_AGE_LIVE = 3 * 3600  # with live updates on, re-read a client's whole folder every 3 hours as a safety net
+SWEEP_AGE = 30 * 60        # without them, every 30 minutes
+
+
+def sweep(force=False, why="campaigns sweep"):
+    """Queue a background ClickUp read for every linked client whose last read is too old (or all of them when
+    force). Returns how many were queued. Cheap when nothing is due: one settings read."""
+    from . import sync
+    if not force:
+        due = []
+        kv.update("cc_seo_sweep_at", lambda last: (due.append(1), now())[1] if now() - float(last or 0) > SWEEP_EVERY else None, 0)
+        if not due:
+            return 0
+    age = 0 if force else (SWEEP_AGE_LIVE if webhook() else SWEEP_AGE)
+    last = {r["client_id"]: (r["last_try"] or 0) for r in db.q("SELECT client_id, last_try FROM cc_sources WHERE source='clickup'")}
+    n = 0
+    for c in db.q("SELECT id FROM cc_clients WHERE status='active' AND clickup_folder IS NOT NULL AND clickup_folder!=''"):
+        if force or now() - last.get(c["id"], 0) > age:
+            n += sync.enqueue(c["id"], "clickup", why)
+    return n
+
+
+def reading_now():
+    """Clients whose ClickUp read is queued or running (for the progress line on the clients page)."""
+    return {r["client_id"]: r["status"] for r in db.q("SELECT client_id, status FROM cc_sync WHERE source='clickup' AND status IN ('queued','running')")}
 
 
 def statuses_for(list_id, refresh=False):
