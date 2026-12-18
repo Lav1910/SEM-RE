@@ -122,6 +122,32 @@ def work_one():
 
 
 # ---------------------------------------------------------------- ClickUp
+def task_extras(t):
+    """change 101: what the SEO tasks view shows like ClickUp does (list, tags, priority, status colour, start date)."""
+    st = t.get("status") or {}
+    pr = t.get("priority")
+    return {"list_id": str(t.get("_list_id") or (t.get("list") or {}).get("id") or "") or None,
+            "tags": json.dumps([g.get("name") for g in t.get("tags") or [] if isinstance(g, dict) and g.get("name")]),
+            "priority": (pr.get("priority") if isinstance(pr, dict) else None), "status_color": st.get("color"),
+            "start": clickup.ms(t.get("start_date")), "orderindex": str(t.get("orderindex") or "") or None}
+
+
+def store_lists(cid, folder_id, lists, t0):
+    """change 101: the folder's lists, keeping any SEO on/off choice and cached statuses; lists gone from the folder go."""
+    for li in lists:
+        lid = str(li.get("id") or "")
+        if not lid:
+            continue
+        if db.q("SELECT 1 FROM cc_lists WHERE list_id=?", (lid,), one=True):
+            db.x("UPDATE cc_lists SET client_id=?, folder_id=?, name=?, fetched_at=? WHERE list_id=?",
+                 (cid, str(folder_id), li.get("name"), t0, lid))
+        else:
+            db.x("INSERT INTO cc_lists (list_id, client_id, folder_id, name, fetched_at) VALUES (?,?,?,?,?)",
+                 (lid, cid, str(folder_id), li.get("name"), t0))
+    if lists:
+        db.x("DELETE FROM cc_lists WHERE client_id=? AND fetched_at<?", (cid, t0))
+
+
 def sync_clickup(c, calls):
     cid = c["id"]
     if not clickup.connected():
@@ -129,24 +155,37 @@ def sync_clickup(c, calls):
     if not c["clickup_folder"]:
         data.set_source(cid, "clickup", "not_connected", "No ClickUp folder linked to this client")
         return "no folder linked"
-    tasks = clickup.folder_tasks(c["clickup_folder"], calls)
+    lists = []
+    tasks = clickup.folder_tasks(c["clickup_folder"], calls, lists_out=lists)
     t0, dom = now(), root_domain(c["domain"])
+    store_lists(cid, c["clickup_folder"], lists, t0)
+    if tasks and tasks[0].get("team_id"):
+        from aeo import kv
+        kv.update("cc_clickup_team", lambda _: str(tasks[0]["team_id"]), None)
     seen, n_items = [], 0
+    known = {}
+
+    def person(a):  # the same few people are on most tasks: look each one up once per sync
+        k = str(a.get("id") or "")
+        if k not in known:
+            known[k] = data.person_for_clickup(a)
+        return known[k]
+    last_comment = {r["task_id"]: r["last_comment_at"] for r in db.q("SELECT task_id, last_comment_at FROM cc_tasks WHERE client_id=?", (cid,))}
     for t in tasks:
         tid = str(t["id"])
         seen.append(tid)
         st = t.get("status") or {}
         item = clickup.classify(t.get("name"), t.get("_list"))
-        people = [{"id": data.person_for_clickup(a), "name": a.get("username") or a.get("email") or ""} for a in t.get("assignees") or []]
+        people = [{"id": person(a), "name": a.get("username") or a.get("email") or ""} for a in t.get("assignees") or []]
         due, closed = clickup.ms(t.get("due_date")), clickup.ms(t.get("date_closed") or t.get("date_done"))
         created, updated = clickup.ms(t.get("date_created")), clickup.ms(t.get("date_updated"))
         live = clickup.live_url_of(t, dom)
-        prev = db.q("SELECT last_comment_at FROM cc_tasks WHERE task_id=?", (tid,), one=True)
         db.upsert("cc_tasks", {"task_id": tid, "client_id": cid, "list_name": t.get("_list"), "name": (t.get("name") or "")[:300],
                                "item": item, "parent": t.get("parent"), "status": st.get("status"), "status_type": st.get("type"), "assignees": json.dumps(people),
                                "due": due, "recurring": clickup.recurring_of(t), "url": t.get("url"), "live_url": live,
                                "date_created": created, "date_updated": updated, "date_closed": closed,
-                               "last_comment_at": prev["last_comment_at"] if prev else None, "fetched_at": t0}, ["task_id"])
+                               "last_comment_at": last_comment.get(tid), "fetched_at": t0,
+                               **task_extras(t)}, ["task_id"])
         if not item:
             continue
         n_items += 1

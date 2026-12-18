@@ -191,6 +191,21 @@ CREATE TABLE IF NOT EXISTS cc_ga4_properties (
 CREATE TABLE IF NOT EXISTS cc_history (
   id {pk}, client_id INTEGER, entity TEXT NOT NULL, entity_id TEXT, field TEXT, old TEXT, new TEXT, by_email TEXT, at {real} NOT NULL
 );
+-- change 101: SEO tasks (an SEO-only ClickUp inside Delivery). Lists of each client's folder, whether each counts as
+-- SEO (auto by name, or set by hand), per-task overrides, and a log of every change Keystone sends to ClickUp.
+CREATE TABLE IF NOT EXISTS cc_lists (
+  list_id TEXT PRIMARY KEY, client_id INTEGER NOT NULL, folder_id TEXT, name TEXT, statuses TEXT, statuses_at {real},
+  seo INTEGER, seo_by TEXT, seo_at {real}, fetched_at {real} NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cc_lists_client ON cc_lists(client_id);
+CREATE TABLE IF NOT EXISTS cc_task_seo (
+  task_id TEXT PRIMARY KEY, seo INTEGER NOT NULL, by_email TEXT, at {real} NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cc_clickup_writes (
+  id {pk}, client_id INTEGER, task_id TEXT, list_id TEXT, action TEXT NOT NULL, detail TEXT, by_email TEXT,
+  ok INTEGER NOT NULL, error TEXT, at {real} NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cc_clickup_writes_task ON cc_clickup_writes(task_id);
 """
 # columns added after the first release, for SQLite files created by older versions
 LATER_COLUMNS = {
@@ -206,7 +221,10 @@ LATER_COLUMNS = {
               ("theme", "TEXT")],  # change 90: "glass" = the dark glass look (personal switch while it is in beta)
     "strategy_content": [("lease_until", "REAL")],
     # change 62: a visit counts (email alert, view totals) only once it looks like a real person; skip says why it never will
-    "cc_tasks": [("parent", "TEXT")],  # change 64: subtasks don't count as a second deliverable
+    "cc_tasks": [("parent", "TEXT"),  # change 64: subtasks don't count as a second deliverable
+                 # change 101: what the SEO tasks view shows like ClickUp does
+                 ("list_id", "TEXT"), ("tags", "TEXT"), ("priority", "TEXT"), ("status_color", "TEXT"), ("start", "REAL"),
+                 ("orderindex", "TEXT")],
     "cc_deliverables": [("image_url", "TEXT"), ("image_checked_at", "REAL")],  # change 74: a blog post's featured image
     # change 66: which Google Business Profile location is this client's (how: auto / manual / none = no profile in scope)
     "cc_clients": [("gbp_location", "TEXT"), ("gbp_how", "TEXT NOT NULL DEFAULT 'auto'"),
@@ -368,7 +386,8 @@ def changed(sql, args=()):
 def _has_serial(sql):
     t = sql.split("INTO", 1)[1].strip().split()[0].lower() if "INTO" in sql.upper() else ""
     return t in ("users", "login_codes", "security_log", "feedback", "todos", "api_tokens", "agent_log",
-                 "cc_people", "cc_clients", "cc_scope", "cc_rules", "cc_deliverables", "cc_flags", "cc_sync", "cc_notes", "cc_history")
+                 "cc_people", "cc_clients", "cc_scope", "cc_rules", "cc_deliverables", "cc_flags", "cc_sync", "cc_notes", "cc_history",
+                 "cc_clickup_writes")
 
 
 def upsert(table, data, keys):

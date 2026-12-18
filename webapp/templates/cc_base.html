@@ -11,6 +11,7 @@
   <a class="wm ks-wm" href="{{ url_for('cc_portfolio') }}" aria-label="Keystone by HBM"><span class="ks-name" aria-hidden="true">keystone<span class="ks-dot">.</span></span><span class="ks-by" aria-hidden="true"><i></i><span>BY HBM</span></span></a>
   <div class="side-group">Delivery</div>
   <a class="side-link {{ 'on' if cc_tab == 'cc_portfolio' }}" href="{{ url_for('cc_portfolio') }}">All clients{% if nav.red %} <span class="side-count red" title="Clients that need action">{{ nav.red }}</span>{% endif %}</a>
+  <a class="side-link {{ 'on' if cc_tab and cc_tab.startswith('cc_seo') }}" href="{{ url_for('cc_seo') }}">SEO tasks</a>
   <a class="side-link {{ 'on' if cc_tab == 'cc_guide' }}" href="{{ url_for('cc_guide') }}">How it works</a>
   {% block side_client %}{% endblock %}
   <div class="side-group">Set up</div>
@@ -52,6 +53,7 @@
   {# under 1100 px the side menu hides (as everywhere in the app), so the same links show as a row here #}
   <nav class="cc-tabs cc-narrow" aria-label="Delivery sections">
     <a href="{{ url_for('cc_portfolio') }}" class="{{ 'on' if cc_tab in ('cc_portfolio','cc_client') }}">All clients</a>
+    <a href="{{ url_for('cc_seo') }}" class="{{ 'on' if cc_tab and cc_tab.startswith('cc_seo') }}">SEO tasks</a>
     <a href="{{ url_for('cc_scope') }}" class="{{ 'on' if cc_tab == 'cc_scope' }}">Scope</a>
     <a href="{{ url_for('cc_import') }}" class="{{ 'on' if cc_tab == 'cc_import' }}">Import</a>
     <a href="{{ url_for('cc_sync') }}" class="{{ 'on' if cc_tab == 'cc_sync' }}">Sources</a>
