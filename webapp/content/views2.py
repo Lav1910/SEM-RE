@@ -10,7 +10,7 @@ from webapp.app import app
 from webapp.cc.core import month_of, today, track_from
 
 from . import ai, board, drafting as D, facts as F, topics as T
-from .core import KIND_ONE, client_settings, enabled, ensure, log, now, role_of, client_ids_for
+from .core import KIND_ONE, client_settings, settings, enabled, ensure, log, now, role_of, client_ids_for
 from .views import _load, _may_see, _me, _month_view, _my_person_id, ct_required
 
 app.jinja_env.globals["ct_fact_categories"] = F.CATEGORIES
@@ -194,7 +194,7 @@ def ct_item(iid):
                            scope_note=D.CHECK_SCOPE_NOTE,
                            rules_ok=approved, events=events, facts=facts, ct_client_id=c["id"], calls=calls,
                            calls_total=sum(x["cost"] or 0 for x in calls),
-                           pilot=client_settings([c["id"]])[c["id"]]["pilot"], images_on=False)
+                           pilot=client_settings([c["id"]])[c["id"]]["pilot"], images_on=bool(settings()["images"].get("enabled")))
 
 
 def render_body(text, claims):

@@ -8,7 +8,7 @@
     <p class="sub">Main keyword: <b>{{ it.keyword or '—' }}</b> · Due {{ fmt_date(it.due) }} · <span class="ct-stage s-{{ it.stage }}">{{ STAGE_LABEL[it.stage] }}</span>
       {% if topic and topic.clash == 'block' %} · <span class="tag red">Keyword clash, used with a reason</span>{% elif topic and topic.clash == 'flag' %} · <span class="tag amber">Keyword close to an existing page</span>{% endif %}</p>
   </div>
-  <div class="hc-acts"><span class="small muted">Images: off (creative team only)</span></div>
+  <div class="hc-acts"><span class="small muted">AI images: {{ 'on (within the monthly image cap)' if images_on else 'off' }}</span></div>
 </section>
 {% endblock %}
 {% block ct %}

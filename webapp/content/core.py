@@ -145,10 +145,10 @@ DEFAULT_SETTINGS = {
     # which provider does which job (change providers here; nothing else changes)
     "jobs": {"draft": "openai", "edit": "openai", "check": "openai", "topics": "openai", "research": "perplexity",
              "image": "openai", "alt_text": "openai", "classify": "openai"},
-    # image generation is off (decided 2026-12-18: creative team only); the adapter refuses image jobs while it is
+    # image generation starts off; an owner switches it on in AI models and costs (change 114). Off = the adapter refuses
     "images": {"enabled": False},
     "models": {"openai_text": os.environ.get("HBM_CT_OPENAI_TEXT_MODEL", os.environ.get("HBM_OPENAI_MODEL", "gpt-6-sol")),
-               "openai_image": os.environ.get("HBM_CT_OPENAI_IMAGE_MODEL", "gpt-image-1"),
+               "openai_image": os.environ.get("HBM_CT_OPENAI_IMAGE_MODEL", "gpt-image-2"),
                "anthropic_text": os.environ.get("HBM_CT_ANTHROPIC_MODEL", "claude-opus-5-5"),
                "xai_text": os.environ.get("HBM_CT_XAI_MODEL", "grok-4"),
                "xai_image": os.environ.get("HBM_CT_XAI_IMAGE_MODEL", "grok-2-image"),
