@@ -399,6 +399,18 @@ def set_assignee(task_id, clickup_user_id, add, by):
     return _put(t, body, "assignee_add" if add else "assignee_remove", {"clickup_user": uid}, by)
 
 
+PRIORITIES = {"urgent": 1, "high": 2, "normal": 3, "low": 4}
+
+
+def set_priority(task_id, value, by):
+    """ClickUp's four priorities, or none ('' clears it)."""
+    t = _task(task_id)
+    v = (value or "").strip().lower()
+    if v and v not in PRIORITIES:
+        raise WriteRefused("That isn't a ClickUp priority.")
+    return _put(t, {"priority": PRIORITIES.get(v)}, "priority", {"from": t["priority"], "to": v or None}, by)
+
+
 def comment(task_id, text, by, by_name):
     t = _task(task_id)
     text = (text or "").strip()

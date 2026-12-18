@@ -248,6 +248,14 @@ class Writes(WithApp):
         self.assertEqual(sent[0][2]["assignees"], [5])
         self.assertTrue(self.db.q("SELECT 1 FROM cc_tasks WHERE task_id='t9'", one=True))
 
+    def test_priority(self):
+        _, sent = self.run_with(lambda: seo.set_priority("t3", "High", "a@b"))
+        self.assertEqual(sent, [("PUT", "/task/t3", {"priority": 2})])
+        _, sent = self.run_with(lambda: seo.set_priority("t3", "", "a@b"))
+        self.assertEqual(sent, [("PUT", "/task/t3", {"priority": None})])
+        _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_priority, "t3", "asap", "a@b"))
+        self.assertEqual(sent, [])
+
     def test_a_failed_write_is_logged_and_changes_nothing_here(self):
         def refuse(req, timeout):
             raise urllib.error.HTTPError(req.full_url, 400, "bad", {}, io.BytesIO(b'{"err": "Status not found"}'))
@@ -282,6 +290,8 @@ class Pages(WithApp):
             j = r.get_json()
         self.assertTrue(j["ok"], j)
         self.assertEqual(j["task"]["status"], "in progress")
+        self.assertEqual((j["task"]["type"], j["task"]["type_label"]), ("general", "General SEO"))  # "Sandbox task"
+        self.assertEqual(j["task"]["people"][0]["initials"], "L")
         self.assertEqual(rec.sent[0][0], "PUT")
 
     def test_settings_owner_only(self):

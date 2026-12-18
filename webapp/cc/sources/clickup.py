@@ -234,7 +234,8 @@ def comments(task_id, limit=20, calls=None):
     for c in get(f"/task/{_id(task_id)}/comment", calls=calls).get("comments") or []:
         text = c.get("comment_text") or "".join(x.get("text", "") for x in c.get("comment") or [] if isinstance(x, dict))
         user = c.get("user") or {}
-        out.append({"who": user.get("username") or user.get("email") or "Someone", "at": ms(c.get("date")), "text": (text or "")[:4000]})
+        out.append({"id": str(c.get("id") or ""), "who": user.get("username") or user.get("email") or "Someone", "at": ms(c.get("date")),
+                    "text": (text or "")[:4000], "initials": user.get("initials") or "", "color": user.get("color") or ""})
     out.sort(key=lambda x: x["at"] or 0, reverse=True)
     return out[:limit]
 
