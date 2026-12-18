@@ -40,12 +40,13 @@
   $$('.seo-bar [data-view]').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
   setView(view);
   function apply() {
-    var q = ($('#seo-q').value || '').trim().toLowerCase(), who = $('#seo-who').value, due = $('#seo-due').value, closed = $('#seo-closed').checked;
+    var q = ($('#seo-q').value || '').trim().toLowerCase(), who = $('#seo-who').value, type = $('#seo-type') ? $('#seo-type').value : '', due = $('#seo-due').value, closed = $('#seo-closed').checked;
     var now = Date.now() / 1000, week = now + 7 * 86400, shown = 0;
     $$('.seo-row, .seo-card').forEach(function (r) {
       var d = parseFloat(r.dataset.due || '0'), ok = true;
       if (!closed && r.dataset.closed === '1') ok = false;
       if (q && r.dataset.q.indexOf(q) < 0) ok = false;
+      if (type && r.dataset.type !== type) ok = false;
       if (who === '-' && r.dataset.who) ok = false;
       if (who && who !== '-' && ('|' + r.dataset.who + '|').indexOf('|' + who + '|') < 0) ok = false;
       if (due === 'late' && !(d && d < now && r.dataset.closed !== '1')) ok = false;
@@ -62,7 +63,7 @@
     });
     $('#seo-count').textContent = shown + ' task' + (shown === 1 ? '' : 's') + ' shown';
   }
-  ['#seo-q', '#seo-who', '#seo-due', '#seo-closed'].forEach(function (s) { var e = $(s); if (e) e.addEventListener(e.type === 'search' ? 'input' : 'change', apply); });
+  ['#seo-q', '#seo-type', '#seo-who', '#seo-due', '#seo-closed'].forEach(function (s) { var e = $(s); if (e) e.addEventListener(e.type === 'search' ? 'input' : 'change', apply); });
   apply();
   $$('.seo-caret').forEach(function (b) {
     b.addEventListener('click', function () { var s = b.closest('.seo-list'); s.classList.toggle('collapsed'); b.setAttribute('aria-expanded', s.classList.contains('collapsed') ? 'false' : 'true'); });

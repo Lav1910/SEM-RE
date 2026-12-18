@@ -6,12 +6,12 @@
 <span class="seo-pill" style="--c:{{ color if color and color|length <= 9 and color.startswith('#') else '#87909e' }}">{{ status or '—' }}</span>
 {%- endmacro %}
 {% macro row(t) -%}
-<div class="seo-row{{ ' closed' if t.status_type == 'closed' }}{{ ' late' if t.late }}" tabindex="0" data-task="{{ t.task_id }}" data-status="{{ (t.status or '')|lower }}"
+<div class="seo-row{{ ' closed' if t.status_type == 'closed' }}{{ ' late' if t.late }}" tabindex="0" data-task="{{ t.task_id }}" data-type="{{ t.type }}" data-status="{{ (t.status or '')|lower }}"
   data-who="{{ t.people|map(attribute='name')|join('|')|lower }}" data-due="{{ t.due or '' }}" data-closed="{{ '1' if t.status_type == 'closed' else '0' }}"
   data-q="{{ (t.name ~ ' ' ~ (t.tags_j|join(' ')))|lower }}">
   <span class="seo-dot" style="--c:{{ t.status_color if t.status_color and t.status_color|length <= 9 and t.status_color.startswith('#') else '#87909e' }}" aria-hidden="true"></span>
   <span class="seo-name">{% if t.parent_name %}<span class="seo-parent">{{ t.parent_name }}</span>{% endif %}{{ t.name }}
-    {% for g in t.tags_j %}<span class="seo-tag">{{ g }}</span>{% endfor %}</span>
+    <span class="seo-kind k-{{ t.type }}">{{ type_labels[t.type] }}</span>{% for g in t.tags_j %}<span class="seo-tag">{{ g }}</span>{% endfor %}</span>
   <span class="seo-people">{% for p in t.people %}<span class="seo-av" title="{{ p.name }}">{{ (p.name.split()[0][:1] ~ (p.name.split()[1][:1] if p.name.split()|length > 1 else ''))|upper if p.name else '?' }}</span>{% else %}<span class="seo-av none" title="Nobody assigned">–</span>{% endfor %}</span>
   <span class="seo-date">{{ cc_fmt_ts(t.start) }}</span>
   <span class="seo-date{{ ' bad' if t.late }}">{{ cc_fmt_ts(t.due) }}</span>
@@ -51,6 +51,8 @@
     <button type="button" data-view="board" aria-pressed="false">Board</button>
   </span>
   <input type="search" id="seo-q" placeholder="Search tasks" aria-label="Search tasks">
+  <select id="seo-type" aria-label="Type of work"><option value="">All types</option>
+    {% for ty in b.types %}<option value="{{ ty.key }}">{{ ty.label }} · {{ ty.open }} open</option>{% endfor %}</select>
   <select id="seo-who" aria-label="Assignee"><option value="">Anyone</option>
     {% for n in b.tasks|map(attribute='people')|sum(start=[])|map(attribute='name')|unique|sort %}{% if n %}<option value="{{ n|lower }}">{{ n }}</option>{% endif %}{% endfor %}
     <option value="-">Nobody assigned</option></select>
@@ -92,9 +94,9 @@
   <div class="seo-col" data-closedgroup="{{ '1' if s.type == 'closed' else '0' }}">
     <div class="seo-colhead">{{ pill(s.status, s.color) }}<span class="seo-n">{{ ct|length }}</span></div>
     {% for t in ct %}
-    <div class="seo-card{{ ' late' if t.late }}" tabindex="0" data-task="{{ t.task_id }}" data-status="{{ (t.status or '')|lower }}" data-who="{{ t.people|map(attribute='name')|join('|')|lower }}"
+    <div class="seo-card{{ ' late' if t.late }}" tabindex="0" data-task="{{ t.task_id }}" data-type="{{ t.type }}" data-status="{{ (t.status or '')|lower }}" data-who="{{ t.people|map(attribute='name')|join('|')|lower }}"
       data-due="{{ t.due or '' }}" data-closed="{{ '1' if t.status_type == 'closed' else '0' }}" data-q="{{ (t.name ~ ' ' ~ (t.tags_j|join(' ')))|lower }}">
-      <span class="seo-cl">{{ t.list_name }}</span>
+      <span class="seo-cl">{{ t.list_name }} · <span class="seo-kind-t">{{ type_labels[t.type] }}</span></span>
       <b>{{ t.name }}</b>
       <span class="seo-cmeta"><span class="seo-date{{ ' bad' if t.late }}">{{ cc_fmt_ts(t.due) }}</span>
         <span class="seo-people">{% for p in t.people %}<span class="seo-av" title="{{ p.name }}">{{ (p.name.split()[0][:1] ~ (p.name.split()[1][:1] if p.name.split()|length > 1 else ''))|upper if p.name else '?' }}</span>{% endfor %}</span></span>

@@ -79,6 +79,32 @@ class Rules(unittest.TestCase):
         self.assertIsNone(seo.date_ms(""))
 
 
+class TaskTypes(unittest.TestCase):
+    def test_real_task_names(self):
+        cases = {
+            "Writing & SEO Optimization": "content", "Blog #3 – Anderson Construction": "content", "New project pages (case studies) (2)": "content",
+            "Upload & Technical Setup": "technical", "Onpage Optimization (Rankmath setup. Schema, Final Checking etc)": "technical",
+            "Technical Website Audit (SE Ranking & GSC)": "technical",
+            "GMB Post 4": "local", "Review replies + requests (ongoing)": "local", "NAP Automations & Local Citations": "local",
+            "Link Building": "links", "Backlink Analysis": "links",
+            "Planning & Strategy": "strategy", "Keyword research": "strategy", "Competitive Analysis": "strategy",
+            "Monthly report (last month) (11)": "tracking", "Conversions Tracking (Calls and Forms) (One-time)": "tracking",
+            "Install GA4": "tracking", "Set up lead tracking": "tracking",
+            "Claim and set up ChatGPT business profile": "aeo", "Confirm Full Access": "access",
+            "QA & Approval": "review", "Content Review (SEO Team)": "review", "Final Review": "review",
+            "Monthly SEO deliverables – Anderson Construction": "general",
+        }
+        for name, want in cases.items():
+            self.assertEqual(seo.task_type(name), want, name)
+
+    def test_parent_list_and_tag_fallbacks(self):
+        self.assertEqual(seo.task_type("Task 2", parent_name="Blog #4"), "content")
+        self.assertEqual(seo.task_type("Task 2", list_name="Crockett Written Content"), "content")
+        self.assertEqual(seo.task_type("Task 2", list_name="Anderson SEO New"), "general")
+        self.assertEqual(seo.task_type("Blog #4", tags=["technical"]), "technical")  # a ClickUp tag wins
+        self.assertEqual(seo.task_type("Something new"), "general")
+
+
 class WriteClient(unittest.TestCase):
     def test_only_the_listed_writes_are_possible(self):
         self.assertTrue(clickup_write.allowed("PUT", "/task/86abc"))
@@ -280,6 +306,39 @@ class Pages(WithApp):
             j = self.client(VIEWER).post(f"/delivery/seo/{self.cid}/refresh", data={"csrf": "t"}).get_json()
         self.assertEqual(j.get("note"), "3 tasks read")
         self.assertEqual(kv.get(f"cc_seo_reading:{self.cid}"), 0)  # released afterwards
+
+    def test_type_filter_on_client_page(self):
+        with self.env():
+            page = self.client(VIEWER).get(f"/delivery/seo/{self.cid}").get_data(as_text=True)
+        self.assertIn('id="seo-type"', page)
+        self.assertIn('data-type="technical"', page)  # "Fix title tags"
+        self.assertIn("Technical · ", page)
+
+    def test_sweep_reads_out_of_date_clients_in_the_background(self):
+        from aeo import kv
+        from webapp import jobs
+        self.db.x("DELETE FROM cc_sync")
+        kv.update("cc_seo_sweep_at", lambda _: 0, None)
+        self.db.x("DELETE FROM cc_sources WHERE client_id=? AND source='clickup'", (self.cid,))
+        self.db.x("INSERT INTO cc_sources (client_id, source, state, last_try) VALUES (?, 'clickup', 'ok', ?)", (self.cid, time.time() - 7200))
+        with self.env(), mock.patch.object(jobs, "kick") as kick:
+            self.client(VIEWER).get("/delivery/seo")
+            self.assertTrue(self.db.q("SELECT 1 FROM cc_sync WHERE client_id=? AND source='clickup' AND status='queued'", (self.cid,), one=True))
+            kick.assert_called()
+            self.db.x("DELETE FROM cc_sync")
+            self.client(VIEWER).get("/delivery/seo")  # within 5 minutes: no second sweep
+            self.assertFalse(self.db.q("SELECT 1 FROM cc_sync", one=True))
+            self.client(VIEWER).post("/delivery/seo/settings", data={"csrf": "t", "action": "read_all"})  # viewers can't
+            self.assertFalse(self.db.q("SELECT 1 FROM cc_sync", one=True))
+            self.client(OWNER).post("/delivery/seo/settings", data={"csrf": "t", "action": "read_all"})
+            self.assertTrue(self.db.q("SELECT 1 FROM cc_sync WHERE client_id=? AND why='read every client'", (self.cid,), one=True))
+        self.db.x("DELETE FROM cc_sync")
+
+    def test_live_updates_widen_the_fresh_window(self):
+        with mock.patch.object(seo, "webhook", return_value=None):
+            self.assertEqual(seo.fresh_seconds(), seo.FRESH_SECONDS)
+        with mock.patch.object(seo, "webhook", return_value={"id": "w"}):
+            self.assertEqual(seo.fresh_seconds(), seo.FRESH_LIVE_SECONDS)
 
     def test_list_toggle(self):
         with self.env():
