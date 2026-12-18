@@ -2,7 +2,7 @@
 (it costs money), edit questions, remove a questionnaire or change settings."""
 import logging
 
-from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from webapp import db
 from webapp.app import PUBLIC_URL, app
@@ -144,7 +144,12 @@ def cc_qn_form(fid):
     qs = qn.questions(fid, include_removed=True)
     _, labels = qn.signals(fid) if research else ([], {})
     draft_note = next((r for r in research if r["source"] == "draft"), None)
+    ans = qn.answers(fid)
+    if f["status"] in qn.LIVE + ("closed",) and not request.args.get("tab"):
+        tab = "answers" if ans else "send"
     return render_template("cc_qn_form.html", f=f, c=c, tab=tab, research=research, qs=qs, labels=labels, draft=draft_note,
+                           ans=ans, link=_client_link(f), shown=qn.display_status(f, len(ans)), link_state=qn.link_state(f) if f["token"] else None,
+                           answers_text=qn.answers_text(f, c) if ans or f.get("photos_url") else "",
                            inp=f["inputs_j"], live=[q for q in qs if not q["removed"]],
                            SECTIONS=qn.SECTIONS, KINDS=qn.KINDS, STATUS=qn.STATUS_LABELS, owner=_owner(), fmt_ago=_fmt_ago,
                            L=logos(), estimate=qn.estimate(f["inputs_j"]), spent=qn.month_spend(f["client_id"]), S=qn.settings(),
@@ -220,6 +225,133 @@ def cc_qn_discard(fid):
         flash(str(e), "bad")
         return redirect(url_for("cc_qn_form", fid=fid))
     return redirect(url_for("cc_qn_client", cid=f["client_id"]))
+
+
+# ---------------------------------------------------------------- sending to the client (change 108)
+def _client_link(f):
+    return (PUBLIC_URL or request.host_url.rstrip("/")) + url_for("qn_client_form", token=f["token"]) if f.get("token") else None
+
+
+@app.route("/delivery/questionnaires/form/<int:fid>/link", methods=["POST"])
+@cc_required
+def cc_qn_link(fid):
+    """Publish, close or replace the client's private link."""
+    f = _form(fid)
+    back = redirect(url_for("cc_qn_form", fid=fid, tab=request.form.get("tab") or "send"))
+    if _owner_only():
+        return back
+    act = request.form.get("act")
+    try:
+        if act == "publish":
+            qn.publish(fid, g.user["email"])
+            flash("Published. Copy the link and send it to the client.", "ok")
+        elif act == "close":
+            qn.close(fid, g.user["email"])
+            flash("The link is closed. The client sees a closed page; answers so far are kept.", "ok")
+        elif act == "new":
+            qn.new_link(fid, g.user["email"])
+            flash("New link made. The old link no longer works.", "ok")
+        else:
+            abort(400)
+        data.log_change(f["client_id"], "qn_forms", fid, "link", f["status"], act, g.user["email"])
+    except qn.Refused as e:
+        flash(str(e), "bad")
+    return back
+
+
+@app.route("/delivery/questionnaires/form/<int:fid>/confirm", methods=["POST"])
+@cc_required
+def cc_qn_confirm(fid):
+    f = _form(fid)
+    if _owner_only():
+        return redirect(url_for("cc_qn_form", fid=fid, tab="answers"))
+    if request.form.get("undo"):
+        qn.unconfirm(fid, request.form.get("undo", type=int))
+    else:
+        ids = request.form.getlist("qid") or list(qn.answers(fid))
+        n = qn.confirm(fid, ids, g.user["email"])
+        data.log_change(f["client_id"], "qn_answers", fid, "confirmed", None, str(n), g.user["email"])
+    return redirect(url_for("cc_qn_form", fid=fid, tab="answers") + (f"#a{request.form.get('qid')}" if request.form.get("qid") else ""))
+
+
+# ---------------------------------------------------------------- the client's private link (no sign-in)
+def _public(token):
+    f = qn.by_token(token)
+    if not f:
+        abort(404)
+    return f, _client(f["client_id"])
+
+
+def _closed_page(f, c, state):
+    t = qn._j(f["theme"], None) or qtheme.theme_for(c["id"])
+    return render_template("qn_closed.html", c=c, t=t, state=state, fonts_url=qtheme.fonts_url(t),
+                           logo_url=url_for("qn_client_logo", token=f["token"])), 410
+
+
+@app.route("/q/<token>")
+def qn_client_form(token):
+    """The client's questionnaire. Anyone with the link can answer; the team sees it read-only."""
+    from webapp.app import _team_viewer
+    f, c = _public(token)
+    state = qn.link_state(f)
+    if state != "ok":
+        return _closed_page(f, c, state)
+    team = bool(getattr(g, "user", None)) or _team_viewer()
+    if not team:
+        qn.mark_open(f)
+    t = qn._j(f["theme"], None) or qtheme.theme_for(c["id"])
+    a = qn.answers(f["id"])
+    from .core import today
+    d = today()
+    return render_template("qn_public.html", c=c, t=t, qs=qn.questions(f["id"]), sections=qn.SECTIONS, blurbs=qn.SECTION_BLURBS,
+                           preview=False, team_view=team, sample=False, live=not team, ans={k: v["value"] for k, v in a.items()},
+                           photos_url=f["photos_url"] or "", submitted=f["submitted_at"], token=token, csrf=session.get("csrf"),
+                           fonts_url=qtheme.fonts_url(t), logo_url=url_for("qn_client_logo", token=token),
+                           today=f"{d.day} {d:%B %Y}")
+
+
+@app.route("/q/<token>/logo")
+def qn_client_logo(token):
+    f, c = _public(token)
+    from .views import LOGO_TYPES
+    r = db.q("SELECT content, mime FROM cc_logos WHERE client_id=?", (c["id"],), one=True)
+    if not r or r["content"] is None or r["mime"] not in LOGO_TYPES:
+        abort(404)
+    resp = app.response_class(bytes(r["content"]), mimetype=r["mime"])
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    resp.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    return resp
+
+
+@app.route("/q/<token>/save", methods=["POST"])
+def qn_client_save(token):
+    """Autosave of one answer, or the photos link. Team members can't save (they see the form read-only)."""
+    from webapp.app import _team_viewer
+    f, _c = _public(token)
+    if getattr(g, "user", None) or _team_viewer():
+        return jsonify({"ok": False, "error": "You're viewing as the team; answers aren't saved."}), 403
+    try:
+        if request.form.get("what") == "photos":
+            qn.save_photos(f, request.form.get("value"))
+        else:
+            qn.save_answer(f, request.form.get("qid", type=int), request.form.get("value"))
+    except qn.Refused as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    n = db.q("SELECT COUNT(*) AS n FROM qn_answers WHERE form_id=?", (f["id"],), one=True)["n"]
+    return jsonify({"ok": True, "answered": n})
+
+
+@app.route("/q/<token>/send", methods=["POST"])
+def qn_client_send(token):
+    from webapp.app import _team_viewer
+    f, _c = _public(token)
+    if getattr(g, "user", None) or _team_viewer():
+        return jsonify({"ok": False, "error": "You're viewing as the team; nothing is sent."}), 403
+    try:
+        f = qn.submit(f)
+    except qn.Refused as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    return jsonify({"ok": True, "at": f["submitted_at"]})
 
 
 @app.route("/delivery/questionnaires/settings", methods=["GET", "POST"])

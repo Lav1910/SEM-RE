@@ -76,3 +76,19 @@
 .qn-pvbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
 .qn-frame { background:var(--gx-soft, #F1F5F5); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; justify-content:center; }
 .qn-frame iframe { width:100%; height:760px; border:0; border-radius:8px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.08); transition:width .25s ease; }
+
+/* change 108: sending and answers */
+.qn-status.s-published, .qn-status.s-opened { background:var(--info-bg, #E6F4F4); color:var(--teal); }
+.qn-status.s-partly { background:var(--warn-bg); color:var(--warn); } .qn-status.s-answered { background:var(--good-bg); color:var(--good); }
+.qn-status.s-closed, .qn-status.s-expired { background:var(--soft, #EEF3F3); color:var(--muted); }
+.qn-send p { max-width:720px; }
+.qn-link { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; } .qn-link input { flex:1 1 360px; font:14px var(--font); padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--gx-soft, #F4F8F8); color:var(--ink); }
+.qn-msg { display:block; margin:6px 0 8px; } .qn-msg textarea { width:100%; font:14px/1.55 var(--font); padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--gx-paper, #fff); color:var(--ink); }
+.qn-facts { display:grid; grid-template-columns:170px minmax(0, 1fr); gap:6px 16px; margin:18px 0 8px; font-size:14px; } .qn-facts dt { color:var(--muted); } .qn-facts dd { margin:0; }
+.qn-left { justify-content:flex-start; margin-top:12px; } .qn-left form { margin:0; }
+.qn-hidden { position:absolute; left:-9999px; width:1px; height:1px; }
+.qn-photos { background:var(--gx-soft, #F4F8F8); border-radius:10px; padding:10px 14px; overflow-wrap:anywhere; }
+.qn-ah { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:24px 0 4px; }
+.qn-a { padding:14px 0; border-top:1px solid var(--line); } .qn-a.empty-a .qn-text { color:var(--muted); }
+.qn-val { white-space:pre-wrap; margin-top:6px; padding:10px 14px; border-left:3px solid var(--teal); background:var(--gx-soft, #F4F8F8); border-radius:0 8px 8px 0; font-size:14.5px; overflow-wrap:anywhere; }
+.qn-meta .qn-ok { background:var(--good-bg); color:var(--good); font-weight:500; } .qn-inline { display:inline; margin:0; } .qn-inline .link-btn { font-size:12px; }

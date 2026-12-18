@@ -106,6 +106,8 @@ a { color:var(--q-link); }
 .saved { display:block; margin-top:8px; font-size:13px; opacity:.75; text-align:right; }
 .foot { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:26px 0 40px; margin-top:28px; color:var(--q-muted); }
 .foot .label { font-size:11px; letter-spacing:.14em; font-weight:500; }
+.fstate { display:block; min-height:18px; margin-top:6px; font-size:13px; color:var(--q-muted); }
+.fstate.bad { color:#B42318; }
 .preview-note { background:#FFF4D6; color:#5A4300; font:600 13px system-ui, sans-serif; text-align:center; padding:8px 12px; }
 
 @media (max-width: 760px) {
@@ -124,6 +126,8 @@ a { color:var(--q-link); }
 </style>
 </head>
 <body>
+{% set ans = ans or {} %}
+{% if team_view %}<div class="preview-note">You're viewing {{ c.name }}'s live form as the team: it's read-only for you, and your visit isn't counted.</div>{% endif %}
 {% if preview %}<div class="preview-note">Preview{% if sample %} with sample questions{% endif %}: this is how {{ c.name }} will see the form. Nothing typed here is saved.</div>{% endif %}
 <header class="cover">
   <svg class="arcs" viewBox="0 0 640 640" aria-hidden="true"><circle cx="320" cy="320" r="318" fill="none" stroke="currentColor" stroke-opacity=".10"/><circle cx="320" cy="320" r="250" fill="none" stroke="currentColor" stroke-opacity=".08"/><circle cx="320" cy="320" r="182" fill="none" stroke="currentColor" stroke-opacity=".06"/></svg>
@@ -171,30 +175,49 @@ a { color:var(--q-link); }
       {% if q.kind in ('choice', 'yesno') %}
       <div class="qt" id="{{ fid }}-l"><b>{{ n.q }}.</b><strong>{{ q.text }}</strong></div>
       {% if q.help %}<span class="help">{{ q.help }}</span>{% endif %}
-      <div class="choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>
+      <div class="choices" role="radiogroup" aria-labelledby="{{ fid }}-l" id="{{ fid }}" data-qid="{{ q.id }}">{% for o in (q.options_j if q.kind == 'choice' else ['Yes', 'No']) %}<label><input type="radio" name="{{ fid }}" value="{{ o }}" {{ 'checked' if ans.get(q.id) == o }} {{ 'disabled' if not live and not preview }}><span>{{ o }}</span></label>{% endfor %}</div>
       {% else %}
       <label class="qt" for="{{ fid }}"><b>{{ n.q }}.</b><strong>{{ q.text }}</strong></label>
       {% if q.help %}<span class="help" id="{{ fid }}-h">{{ q.help }}</span>{% endif %}
-      {% if q.kind == 'long' %}<textarea class="ta" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}></textarea>
-      {% elif q.kind == 'number' %}<input class="in narrow" type="number" inputmode="decimal" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>
-      {% elif q.kind == 'date' %}<input class="in narrow" type="date" id="{{ fid }}" name="{{ fid }}">
-      {% else %}<input class="in" type="text" id="{{ fid }}" name="{{ fid }}" {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{% endif %}
+      {% set ro = 'readonly' if not live and not preview else '' %}
+      {% if q.kind == 'long' %}<textarea class="ta" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" maxlength="6000" {{ ro }} {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{{ ans.get(q.id, '') }}</textarea>
+      {% elif q.kind == 'number' %}<input class="in narrow" type="text" inputmode="decimal" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" value="{{ ans.get(q.id, '') }}" {{ ro }} {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>
+      {% elif q.kind == 'date' %}<input class="in narrow" type="date" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" value="{{ ans.get(q.id, '') }}" {{ ro }}>
+      {% else %}<input class="in" type="text" id="{{ fid }}" name="{{ fid }}" data-qid="{{ q.id }}" maxlength="600" value="{{ ans.get(q.id, '') }}" {{ ro }} {% if q.help %}aria-describedby="{{ fid }}-h"{% endif %}>{% endif %}
+      <span class="fstate" aria-live="polite"></span>
       {% endif %}
     </div>
     {% endfor %}
   </section>
   {% endif %}{% endfor %}
 
+  <section class="sec" id="s-photos" aria-labelledby="h-photos">
+    <div class="shead">
+      <span class="num" aria-hidden="true">{{ '%02d'|format(n.i + 1) }}</span>
+      <div><h2 id="h-photos">Project photos</h2><p>Real photos make the strongest Google posts. Share a folder rather than attaching files here.</p></div>
+      <div class="meta"><b>Optional</b>Any folder link</div>
+    </div>
+    <div class="q">
+      <label class="qt" for="q-photos"><strong>Link to a folder of recent project photos</strong></label>
+      <span class="help" id="q-photos-h">Google Drive, Dropbox, OneDrive or iCloud. Set it to "anyone with the link can view". Before and after shots, finished rooms and work in progress are all great.</span>
+      <input class="in" type="url" inputmode="url" id="q-photos" name="photos" data-photos="1" placeholder="https://drive.google.com/…" maxlength="490" value="{{ photos_url or '' }}" aria-describedby="q-photos-h" {{ 'readonly' if not live and not preview }}>
+      <span class="fstate" aria-live="polite"></span>
+    </div>
+  </section>
+
   <section class="closing" aria-label="Send">
-    <div><span class="label">Ready when you are</span><h3>Send your answers to Home Builder Marketers</h3><p>You can send part of it now and finish later. Questions? Reply to your account manager.</p></div>
-    <div><button class="btn" type="button" {{ 'disabled' if preview }}>Send my answers</button><span class="saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else 'Saved as you type' }}</span></div>
+    <div id="q-send-text"><span class="label">{{ 'Sent' if submitted else 'Ready when you are' }}</span>
+      <h3>{{ 'Thank you. Your answers are with Home Builder Marketers.' if submitted else 'Send your answers to Home Builder Marketers' }}</h3>
+      <p>{{ 'You can still change anything here and send again. Questions? Reply to your account manager.' if submitted else 'You can send part of it now and finish later. Questions? Reply to your account manager.' }}</p></div>
+    <div><button class="btn" type="button" id="q-send" {{ 'disabled' if not live }}>{{ 'Send again' if submitted else 'Send my answers' }}</button>
+      <span class="saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else ('Read-only for the team' if team_view else 'Saved as you type') }}</span></div>
   </section>
 
   <footer class="foot"><span class="label">{{ c.name }} · Content questionnaire · Prepared by Home Builder Marketers</span><span class="label">{{ today }}</span></footer>
 </main>
 <script>
 (function () {
-  var total = {{ qs|length }}, fields = document.querySelectorAll('.ta, .in, .choices');
+  var total = {{ qs|length }}, fields = document.querySelectorAll('.ta[data-qid], .in[data-qid], .choices');  /* not the photos link */
   function count() {
     var n = 0;
     fields.forEach(function (f) { if (f.classList.contains('choices') ? f.querySelector('input:checked') : f.value.trim()) n++; });
@@ -202,7 +225,61 @@ a { color:var(--q-link); }
     document.getElementById('q-bar').style.width = (total ? n / total * 100 : 0) + '%';
   }
   document.addEventListener('input', count); document.addEventListener('change', count);
-  document.querySelectorAll('.ta').forEach(function (t) { t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 520) + 'px'; }); });
+  document.querySelectorAll('.ta').forEach(function (t) {
+    function fit() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 520) + 'px'; }
+    t.addEventListener('input', fit); if (t.value) fit();
+  });
+  count();
+  {% if live %}
+  var base = {{ url_for('qn_client_form', token=token)|tojson }}, csrf = {{ csrf|tojson }}, timers = {}, pending = 0;
+  var saved = document.getElementById('q-saved');
+  function post(path, data) {
+    var fd = new FormData(); fd.append('csrf', csrf);
+    Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+    return fetch(base + path, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'Something went wrong (' + r.status + '). Your text is still here; try again.' }; });
+    }).catch(function () { return { ok: false, error: 'No connection. Your text is still here and will save when you try again.' }; });
+  }
+  function save(el, data) {
+    var st = el.closest('.q').querySelector('.fstate');
+    pending++; saved.textContent = 'Saving…'; st.className = 'fstate'; st.textContent = 'Saving…';
+    post('/save', data).then(function (j) {
+      pending--;
+      if (j.ok) { st.textContent = 'Saved'; setTimeout(function () { if (st.textContent === 'Saved') st.textContent = ''; }, 2500); saved.textContent = pending ? 'Saving…' : 'All answers saved'; }
+      else { st.className = 'fstate bad'; st.textContent = j.error || 'Not saved'; saved.textContent = 'Some answers aren\u2019t saved yet'; }
+    });
+  }
+  function later(el, data, ms) { clearTimeout(timers[el.id]); timers[el.id] = setTimeout(function () { save(el, data); }, ms); }
+  document.querySelectorAll('.ta[data-qid], .in[data-qid]').forEach(function (el) {
+    el.addEventListener('input', function () { later(el, { qid: el.dataset.qid, value: el.value }, 900); });
+    el.addEventListener('blur', function () { if (timers[el.id]) { clearTimeout(timers[el.id]); save(el, { qid: el.dataset.qid, value: el.value }); delete timers[el.id]; } });
+  });
+  document.querySelectorAll('.choices[data-qid]').forEach(function (g) {
+    g.addEventListener('change', function (e) { save(g, { qid: g.dataset.qid, value: e.target.value }); });
+  });
+  var ph = document.getElementById('q-photos');
+  ph.addEventListener('input', function () { later(ph, { what: 'photos', value: ph.value }, 1200); });
+  ph.addEventListener('blur', function () { if (timers[ph.id]) { clearTimeout(timers[ph.id]); save(ph, { what: 'photos', value: ph.value }); delete timers[ph.id]; } });
+  var btn = document.getElementById('q-send');
+  btn.addEventListener('click', function () {
+    Object.keys(timers).forEach(function (id) { var el = document.getElementById(id); clearTimeout(timers[id]); delete timers[id];
+      save(el, el.dataset.photos ? { what: 'photos', value: el.value } : { qid: el.dataset.qid, value: el.value }); });
+    btn.disabled = true; btn.textContent = 'Sending…';
+    setTimeout(function () {
+      post('/send', {}).then(function (j) {
+        btn.disabled = false;
+        if (!j.ok) { btn.textContent = 'Send my answers'; saved.textContent = j.error || 'Not sent. Try again.'; return; }
+        btn.textContent = 'Send again';
+        var box = document.getElementById('q-send-text');
+        box.querySelector('.label').textContent = 'Sent';
+        box.querySelector('h3').textContent = 'Thank you. Your answers are with Home Builder Marketers.';
+        box.querySelector('p').textContent = 'You can still change anything here and send again. Questions? Reply to your account manager.';
+        saved.textContent = 'Sent just now';
+      });
+    }, pending ? 900 : 0);
+  });
+  window.addEventListener('beforeunload', function (e) { if (pending || Object.keys(timers).length) { e.preventDefault(); e.returnValue = ''; } });
+  {% endif %}
 })();
 </script>
 </body>
