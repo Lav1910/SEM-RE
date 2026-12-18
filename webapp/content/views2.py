@@ -254,7 +254,7 @@ def _item_brief(it, c):
                      "angle": (topic or {}).get("angle"), "reasons": json.loads((topic or {}).get("reasons") or "[]") if topic else []},
             "facts": [{"id": f"F{f['id']}", "category": f["category"], "label": f["label"], "value": f["value"], "status": f["status"]} for f in facts],
             "site_urls": urls, "writing_rules": {"version": sha, "approved": D.rules_approved()[0], "text": rules_text},
-            "return_shape": D.SHAPES[it["kind"]], "check_scope": {"note": D.CHECK_SCOPE_NOTE, **D.CHECK_SCOPE},
+            "return_shape": D.SHAPES[it["kind"]],
             "post_to": url_for("ct_api_draft", iid=it["id"], _external=True)}
 
 
@@ -303,5 +303,5 @@ def ct_api_draft(iid):
         return jsonify({"error": f"Saved nothing: the facts check couldn't run ({e})"}), 503
     rep = json.loads(v["facts"])
     return jsonify({"version": v["n"], "facts_check": {"pass": rep["pass"], "blocking": rep["blocking"], "issues": rep["issues"],
-                                                        "claims": rep["claims"], "note": D.CHECK_SCOPE_NOTE, "scope": D.CHECK_SCOPE},
+                                                        "claims": rep["claims"]},
                     "review": url_for("ct_item", iid=iid, _external=True)})

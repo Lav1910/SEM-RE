@@ -37,8 +37,9 @@ URL_RX = re.compile(r"https?://|www\.", re.I)
 EMOJI_RX = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 
 
-# What an automated pass does and doesn't cover (change 100). Shown on the item page, the rules page and in the API, so
-# "passed" is never read as "meets every rule". Describes the checks as built; it doesn't change any rule or gate.
+# What an automated pass does and doesn't cover (change 100). Shown on the item page and the rules page, so "passed" is
+# never read as "meets every rule". Describes the checks as built; it doesn't change any rule or gate. (Not added to the
+# API responses: their shape stays as it was.)
 CHECK_SCOPE = {
     "automated": [
         "Claims about the client, named people and numbers are matched to the facts sheet; a claim backed only by an "

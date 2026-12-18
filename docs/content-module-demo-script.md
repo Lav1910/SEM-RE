@@ -35,8 +35,7 @@ Every number below comes from the content-staging branch on Dec 18, 2026. Run th
 ## 1:15–2:30 · A draft, its claims check and the cost of each call
 
 - Open the blog, **"Planning a Winnipeg Backyard Renovation in Winter"**, at version 3.
-- Point at the **Automated checks** panel: **passed, 5 claims supported by verified facts.**
-  - > "Automated checks passed doesn't mean every rule is met. The panel lists what a reviewer still reads for, such as place names against the verified service area."
+- Point at the **Facts check** panel: **passed, 5 claims supported by verified facts.**
   - "Bulger Brothers Landscaping is a design-build firm for outdoor living." → **F5, F21**
   - "For its design-build projects, … an on-site design consultation, then builds and presents a 3D design model before the proposal and construction." → **F15**
   - "Pre-construction prep includes site mapping, permits and utility locates before construction starts." → **F15, F17**
