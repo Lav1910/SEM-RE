@@ -41,7 +41,9 @@ It takes about 25 seconds, then prints `Content staging on http://127.0.0.1:8110
 2. **Open a client, then Facts sheet:**
    - Verify the facts you can stand behind.
    - Business facts are marked **AM**: service area, years and projects, licences and memberships, warranties, and prices. Only the client's AM can verify those (an admin, if the client has no AM).
+   - Check each fact against its linked source before verifying it, and verify only what the source actually says. For example, "permits are part of pre-construction prep" doesn't mean "we handle your permits".
    - Rejected and edited facts are logged. An edited fact goes back to unverified.
+   - **Words this client never wants used:** set on the client page, under Settings (an admin only). Any of them in a draft blocks approval, including plurals and hyphenated forms.
 3. **Topic ideas, then Suggest:** one Perplexity search and one OpenAI ranking, a few cents.
    - Every idea shows its reasons and source labels. SE Ranking is switched off for now.
    - **Keyword clash: blocked** means it nearly matches an existing page: pick it only with a written reason, which is logged. **Close to an existing page** is a warning.
@@ -49,6 +51,7 @@ It takes about 25 seconds, then prints `Content staging on http://127.0.0.1:8110
 4. **On the item page, press Write the first draft.** It runs draft, edit and check on OpenAI (1–2 minutes), and the cost shows after.
    - **Facts check:** green is backed by a verified fact or a named source, amber needs a fact verified, and red has nothing behind it. Any amber or red claim, or a rules problem, blocks approval.
    - **Fixing a draft:** verify the facts it needs, then press **Check again**. Or type a note and press **Write a new version**. Every version is kept with its cost and model.
+   - **Read the copy as well as the check.** With nothing verified, the writer may turn a claim into a question for the reader ("ask whether…"). The check passes, but the copy isn't usable yet: verify the facts and write a new version.
 5. **AM review, client review, approval and ClickUp updates** come in the next phase. For now, a draft that passes the check is the end point.
 
 ## 4. Drafting outside the app (Claude Code, Codex)
@@ -71,6 +74,10 @@ It takes about 25 seconds, then prints `Content staging on http://127.0.0.1:8110
 - **Costs:** each client has a monthly cap of $25 for text and $15 for images. Every AI call and its cost is listed under **AI models and costs**.
 - **Images:** off (creative team only).
 - **Writing rules:** under **Writing rules**. Drafts use the approved version only. Changing `docs/content-writing-rules.md` needs approving again.
+  - **Approving:** the button names the version on screen ("Approve version …"), and only that version can be approved.
+  - **Stale pages:** a page opened before the rules changed is refused. Reload and read the new version first.
+  - **History:** every approval and refusal is listed on the page, with the signed-in account it came from.
+  - **Rule 8 (no contact details in GBP post text)** is HBM's conservative choice. Google may remove posts with *unverified* contact details, so the call goes on the Call button instead.
 - **Never:**
   - push to `main` or deploy
   - commit `.env`
@@ -81,6 +88,7 @@ It takes about 25 seconds, then prints `Content staging on http://127.0.0.1:8110
 
 - **"We couldn't find that page" (404):** you're not signed in on this app, or you have no content role. Ask Lav to add you on **Team and roles**.
 - **"Approve the writing rules first":** the rules changed since they were approved.
+- **"Nothing was approved: this page showed version …":** the rules changed after you opened the page. Reload, read the current version, and approve it if it's right.
 - **"Pilot clients only":** an admin ticks **Pilot client** on the client page.
 - **"cap … is used up":** the client hit its monthly AI cap. An admin can change caps on **AI models and costs**.
 - **The facts check won't pass:** read the red and amber claims. Usually a fact needs verifying, or the claim should come out of the draft.

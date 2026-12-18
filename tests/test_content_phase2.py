@@ -41,6 +41,19 @@ class Colours(unittest.TestCase):
         self.assertEqual(board.client_month(CLIENT, SCOPE, [], [], [], "2026-11", D8(2026, 12, 1), "2026-11")["colour"], "red")
 
 
+class ImportOrder(unittest.TestCase):
+    def test_each_entry_point_imports_on_its_own(self):
+        import subprocess
+        d = tempfile.mkdtemp()
+        env = {k: v for k, v in os.environ.items() if k not in ("DATABASE_URL", "POSTGRES_URL")}
+        env.update(HBM_DATA_DIR=d, HBM_KV_DIR=os.path.join(d, "kv"))
+        for mod in ("webapp.app", "webapp.content.views", "webapp.content.views2", "webapp.content.drafting", "webapp.content.topics"):
+            r = subprocess.run([sys.executable, "-c", f"import {mod}; import webapp.app as a; "
+                                "assert 'ct_item' in a.app.view_functions and 'ct_rules' in a.app.view_functions"],
+                               cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, f"import {mod} first: {r.stderr[-400:]}")
+
+
 class Postgres(unittest.TestCase):
     def test_inserts_into_content_tables_return_their_id(self):
         from webapp import db

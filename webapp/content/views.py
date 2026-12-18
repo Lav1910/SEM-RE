@@ -381,3 +381,8 @@ def ct_rules():
         except ValueError:
             h["d"] = {}
     return render_template("ct_rules.html", html=markdown.render(text) if text else "", S=S, current=current, sha=sha, history=history)
+
+
+# Phase 2 pages (facts, topics, items, drafting API). Imported here, after everything above exists, so the module loads in
+# any order: through webapp.app, or on its own (scripts and tests).
+from . import views2  # noqa: E402,F401

@@ -2045,4 +2045,3 @@ def create_app():
 from . import bulk, todo, mcp  # noqa: E402,F401  (Bulk Analysis, To-do and AI agent (MCP) routes)
 from .cc import views as _cc_views  # noqa: E402,F401  (change 64: SEO Delivery Command Center, behind HBM_COMMAND_CENTER)
 from .content import views as _ct_views  # noqa: E402,F401  (change 100: content module, behind HBM_CONTENT)
-from .content import views2 as _ct_views2  # noqa: E402,F401  (change 100 phase 2: facts, topics, drafting)
