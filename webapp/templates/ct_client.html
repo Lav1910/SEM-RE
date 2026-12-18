@@ -1,0 +1,194 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}{{ c.name }}{% endblock %}
+{% block ct_header %}{% set lg = L.get(c.id) %}
+<section class="card cc-headcard ct-head">
+  <div class="ct-logo" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('ct_logo', cid=c.id, v=lg.v) }}" alt="{{ c.name }} logo"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span class="ct-initials" aria-hidden="true">{{ (c.name.split()[0][:1] ~ (c.name.split()[1][:1] if c.name.split()|length > 1 else ''))|upper }}</span>{% endif %}</div>
+  <div class="hc-main">
+    <span class="eyebrow-sm">Blog Studio · {{ month_label(month, True) }}</span>
+    <h1>{{ c.name }}</h1>
+    <p class="sub">{{ c.package or 'Plan not set' }} · AM: {{ am or 'not named' }} · Posted by {{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody set' }}{% if c.domain %} · <a href="https://{{ c.domain }}" target="_blank" rel="noopener">{{ c.domain }}</a>{% endif %}</p>
+  </div>
+  <div class="hc-acts"><span class="st {{ mv.colour }} ct-big">{{ m.icon(mv.colour if mv.colour != 'grey' else 'paused') }}{{ {'red':'Behind','amber':'In progress','green':'All live and checked','grey':"Can't judge"}[mv.colour] }}</span><small class="muted">{{ mv.reason }}</small>
+    {% if ct_role == 'admin' %}<a class="btn btn-ghost btn-small" href="{{ url_for('cc_client', cid=c.id) }}">Delivery dashboard</a>{% endif %}</div>
+</section>
+{% endblock %}
+{% block ct %}
+<section class="card">
+  <h2>This month</h2>
+  <p class="muted small">Owed comes from the scope in Keystone and isn't typed in here. Checked means verified live.</p>
+  <div class="ct-kinds">
+  {% for kind, label in KINDS %}{% set k = mv.kinds[kind] %}
+  <div class="ct-kind">
+    <h3>{{ label }}</h3>
+    {% if k.state != 'owed' %}
+      <p class="dash">{{ {'scope_missing': "Scope missing: add it on the client's Delivery page.", 'not_owed': 'Not in this plan.', 'pre_launch': 'Nothing owed before the first full month after go-live.', 'not_tracked': 'Before tracking started.'}[k.state] }}</p>
+      {% if k.extra %}<p class="small">{{ k.extra }} found live this month anyway.</p>{% endif %}
+    {% else %}
+      <div class="ct-meter" role="img" aria-label="{{ k.checked }} of {{ k.owed }} checked">{% for s in k.slots if s.owed_slot %}<i class="{{ 'done' if s.stage == 'checked' else ('late' if s.late else ('work' if s.stage else '')) }}"></i>{% endfor %}</div>
+      <p class="ct-nums"><b>{{ k.checked }}</b> of {{ k.owed }} posted and checked · {{ k.owed - k.checked }} to go{% if k.extra %} · {{ k.extra }} extra{% endif %}{% if k.google_only %} <span class="tag grey" title="The Business Profile is connected, so only what Google shows on it counts">counted from Google</span>{% endif %}</p>
+      <table class="cc-table ct-slots">
+        <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Stage</th><th scope="col">Due</th></tr></thead>
+        <tbody>
+        {% for s in k.slots %}
+        <tr class="{{ 'late' if s.late }}{{ ' extra' if not s.owed_slot }}">
+          <td class="num">{{ loop.index }}</td>
+          <td>{% if s.source == 'module' %}<a href="{{ url_for('ct_item', iid=s.item.id) }}">{{ s.title or 'No title yet' }}</a>{% elif s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.title or s.url }}</a>{% elif s.title %}{{ s.title }}{% else %}<span class="muted">No topic yet</span>{% endif %}
+            {% if s.source == 'outside' %}<span class="cc-sub">Found live by Keystone ({{ s.deliverable.verified_how or s.deliverable.source }}), not made in this module</span>{% endif %}</td>
+          <td>{% if s.stage %}<span class="ct-stage s-{{ s.stage }}">{{ STAGE_LABEL[s.stage] }}</span>{% else %}<span class="ct-stage s-none">Not started</span>{% endif %}</td>
+          <td>{% if s.owed_slot %}<span class="{{ 'bad' if s.late }}" title="Due date from: {{ s.due_how }}">{{ fmt_date(s.due) }}{% if s.late %} · late{% endif %}</span>{% else %}<span class="dash">extra</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+    {% if k.tasks %}
+    <details class="ct-tasks"><summary>{{ k.tasks|length }} ClickUp task{{ 's' if k.tasks|length != 1 }} for {{ label if kind == 'gbp_post' else label|lower }} due this month</summary>
+      <ul>{% for t in k.tasks %}<li><a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.name }}</a> <span class="muted">· {{ t.status }} · due {{ fmt_date(t.due) }}</span></li>{% endfor %}</ul>
+      <p class="small muted">Read from ClickUp as Keystone last synced it. Shown for reference; they aren't counted as delivered.</p>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Blog queue</h2>
+  {% if queue %}
+  <table class="cc-table">
+    <thead><tr><th scope="col">Item</th><th scope="col">Month</th><th scope="col">Stage</th><th scope="col">Keyword</th><th scope="col">Due</th></tr></thead>
+    <tbody>{% for i in queue %}<tr><td><a href="{{ url_for('ct_item', iid=i.id) }}">{{ KIND_ONE[i.kind] }} {{ i.slot }}: {{ i.title or 'No title yet' }}</a></td><td>{{ month_label(i.month) }}</td><td><span class="ct-stage s-{{ i.stage }}">{{ STAGE_LABEL[i.stage] }}</span></td><td>{{ i.keyword or '—' }}</td><td>{{ fmt_date(i.due) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nothing is being written for {{ c.name }} yet. Pick a topic below to start an item. Each item moves Idea → Draft → Facts check → AM review → Client review → Approved → Ready to post → Live → Checked (review and posting come in Phase 3).</p>
+  {% endif %}
+</section>
+
+<section class="card" id="topics">
+  <h2>Topic ideas</h2>
+  {% if not cs.pilot %}<p class="muted">AI topics and drafting are switched on for pilot clients only. {% if ct_role == 'admin' %}Tick “Pilot client” in the settings below.{% endif %}</p>{% endif %}
+  <div class="ct-kinds">
+  {% for kind, label in KINDS %}{% set run = runs[kind] %}{% set k = mv.kinds[kind] %}
+  <div class="ct-kind">
+    <h3>{{ label }}</h3>
+    {% if cs.pilot %}
+    <form method="post" action="{{ url_for('ct_topics_suggest', cid=c.id) }}" class="ct-inline" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Researching… (about a minute)'">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="kind" value="{{ kind }}">
+      <button class="btn btn-ghost btn-small" type="submit">{{ 'Suggest more' if topics[kind] else 'Suggest' }} {{ 'blog' if kind == 'blog' else 'GBP post' }} topics</button>
+      <span class="small muted">One Perplexity search and one OpenAI ranking, usually a few cents. Logged against this client's text cap.</span>
+    </form>
+    {% endif %}
+    {% if run %}
+    <p class="small ct-srcs">Sources on the last run:
+      {% for key, st in run.sources.items() %}<span class="ct-src {{ st[0] }}" title="{{ st[1] }}">{{ ct_source_label[key] }}: {{ st[1] }}</span>{% endfor %}
+    </p>
+    {% endif %}
+    {% for t in topics[kind] %}
+    <div class="ct-topic {{ t.status }} clash-{{ t.clash }}">
+      <div class="ct-topic-h"><b>{{ t.title }}</b>{% if t.status == 'picked' %} <a class="tag green" href="{{ url_for('ct_item', iid=t.item_id) }}">Picked</a>{% endif %}</div>
+      <div class="small">Main keyword: <b>{{ t.keyword }}</b>
+        {% if t.clash == 'block' %}<span class="tag red" title="Nearly matches an existing page">Keyword clash: blocked</span>{% elif t.clash == 'flag' %}<span class="tag amber">Close to an existing page</span>{% endif %}</div>
+      {% if t.angle %}<div class="small muted">{{ t.angle }}</div>{% endif %}
+      <ul class="ct-reasons">{% for r in t.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+      <div class="ct-srcs small">{% for s in t.sources %}<span class="ct-src used">{{ ct_source_label.get(s, s) }}</span>{% endfor %}</div>
+      {% if t.clash_with %}<details class="small"><summary>Overlaps with</summary><ul>{% for h in t.clash_with %}<li>{{ h.level }}: {% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.title or h.url }}</a>{% else %}{{ h.title }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+      {% if t.status == 'suggested' %}
+      <form method="post" action="{{ url_for('ct_topic_update', tid=t.id) }}" class="ct-inline">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        {% if t.clash == 'block' %}<input name="override_reason" placeholder="Why use it anyway? (logged)" class="ct-reason" required minlength="10">{% endif %}
+        <button class="btn btn-primary btn-small" name="action" value="pick" {{ 'disabled' if k.state != 'owed' }}>Use this topic</button>
+        <button class="link-btn" name="action" value="dismiss" formnovalidate>Dismiss</button>
+      </form>
+      {% elif t.override_reason %}<div class="small muted">Used despite the clash: “{{ t.override_reason }}” ({{ t.override_by }})</div>{% endif %}
+    </div>
+    {% else %}
+    <p class="muted small">No ideas yet.</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="card" id="facts">
+  <h2>Facts sheet</h2>
+  <p class="muted small">{{ fact_counts.verified }} verified · {{ fact_counts.unverified }} waiting. Only verified facts can back a claim in a draft. Business facts (marked AM) need {{ am or "an admin, as there's no AM" }} to verify them; anything else can be verified by an admin or the AM. Every check is logged.</p>
+  {% if qn_pending %}<form method="post" action="{{ url_for('ct_facts_from_qn', cid=c.id) }}" class="ct-qn-import">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <p class="small"><strong>{{ qn_pending }} confirmed questionnaire answer{{ 's' if qn_pending != 1 }}</strong> {{ 'aren’t' if qn_pending != 1 else 'isn’t' }} in the facts sheet yet{{ ' (or changed since)' if facts }}. They come in unverified, so they still need checking here.</p>
+    <button class="btn btn-primary btn-small">Bring in questionnaire answers</button></form>{% endif %}
+  {% for cat, cat_label in ct_fact_categories %}{% set rows = facts|selectattr('category', 'equalto', cat)|list %}{% if rows %}
+  <h3 class="ct-fcat">{{ cat_label }}{% if cat in ('area','business','credential','warranty','pricing') %} <span class="tag grey" title="Needs the client's AM to verify">AM</span>{% endif %}</h3>
+  <table class="cc-table ct-facts">
+    <tbody>{% for f in rows %}
+    <tr class="f-{{ f.status }}">
+      <td class="ct-flabel">{{ f.label }}</td>
+      <td>{{ f.value }}{% if f.note %}<span class="cc-sub">{{ f.note }}</span>{% endif %}<span class="cc-sub">Source: {% if f.source_ref and f.source_ref.startswith('http') %}<a href="{{ f.source_ref }}" target="_blank" rel="noopener">{{ f.source }}</a>{% else %}{{ f.source }}{% endif %}</span></td>
+      <td class="ct-fstate">{% if f.status == 'verified' %}<span class="st green">{{ m.icon('green') }}Verified</span><span class="cc-sub">{{ f.verified_by }}, {{ fmt_date(f.verified_at, True) }}</span>{% elif f.status == 'rejected' %}<span class="st paused">{{ m.icon('paused') }}Rejected</span>{% else %}<span class="st amber">{{ m.icon('amber') }}Unverified</span>{% endif %}</td>
+      <td class="ct-fact-acts">{% if f.can_verify and f.status != 'verified' %}<form method="post" action="{{ url_for('ct_fact_update', fid=f.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-ghost btn-small" name="action" value="verify">Verify</button>{% if f.status != 'rejected' %}<button class="link-btn" name="action" value="reject">Reject</button>{% endif %}</form>
+        {% elif not f.can_verify and f.status == 'unverified' %}<span class="small muted">{{ 'Needs the AM' if f.am_only else '' }}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}{% else %}{% endfor %}
+  {% if not facts %}<p class="muted">No facts on file yet.</p>{% endif %}
+  <details class="ct-add"><summary>Add a fact</summary>
+    <form method="post" action="{{ url_for('ct_fact_add', cid=c.id) }}" class="ct-form">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label class="ccf-f"><span class="ccf-l">Category</span><select name="category">{% for k2, lab in ct_fact_categories %}<option value="{{ k2 }}">{{ lab }}</option>{% endfor %}</select></label>
+      <label class="ccf-f"><span class="ccf-l">Label</span><input name="label" required placeholder="e.g. Warranty"></label>
+      <label class="ccf-f ct-wide"><span class="ccf-l">Value (the client's own words)</span><input name="value" required></label>
+      <label class="ccf-f"><span class="ccf-l">Source</span><input name="source" placeholder="e.g. Call with the owner, Dec 18"></label>
+      <button class="btn btn-primary btn-small" type="submit">Add as unverified</button>
+    </form>
+  </details>
+</section>
+
+<section class="card" id="history">
+  <h2>History</h2>
+  <p class="muted small">Every blog and GBP post Keystone has found for this client since tracking started, newest first. "Reported" means a ClickUp task says it's published but nothing has verified it.</p>
+  {% if history %}
+  <div class="cc-scroll"><table class="cc-table ct-hist">
+    <thead><tr><th scope="col">Type</th><th scope="col">Title</th><th scope="col">Published</th><th scope="col">Target keyword</th><th scope="col">Checked</th></tr></thead>
+    <tbody>{% for h in history %}
+    <tr><td>{{ KIND_ONE[h.kind] }}</td>
+      <td>{% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.title or h.url }}</a>{% else %}{{ h.title or '—' }}{% endif %}</td>
+      <td>{{ fmt_date(h.published, True) if h.published else (month_label(h.month) if h.month != 'baseline' else '—') }}</td>
+      <td>{{ h.keyword or '—' }}</td>
+      <td>{% if h.state == 'live' %}<span class="st green">{{ m.icon('green') }}Live</span>{% else %}<span class="st amber" title="A ClickUp task says it's published, but nothing has verified it">{{ m.icon('amber') }}Reported</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if history_n > history|length %}<p><a href="{{ url_for('ct_client', cid=c.id, history='all') }}#history">Show all {{ history_n }}</a></p>{% elif show_all and history_n > 40 %}<p><a href="{{ url_for('ct_client', cid=c.id) }}#history">Show the newest 40</a></p>{% endif %}
+  {% else %}
+  <p class="muted">Nothing found since tracking started.</p>
+  {% endif %}
+  {% if baseline %}
+  <details class="ct-tasks"><summary>{{ baseline|length }} post{{ 's' if baseline|length != 1 }} already on the site before tracking (from the sitemap)</summary>
+    <ul>{% for h in baseline %}<li>{{ KIND_ONE[h.kind] }}: {% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.title or h.url }}</a>{% else %}{{ h.title or '—' }}{% endif %}</li>{% endfor %}</ul>
+    <p class="small muted">Kept for the overlap check in Phase 2, so new topics don't compete with these.</p>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card" id="settings">
+  <h2>Settings for this client</h2>
+  {% if ct_role == 'admin' %}
+  <form method="post" action="{{ url_for('ct_client_settings', cid=c.id) }}" class="ct-form">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="ccf-chk"><input type="checkbox" name="client_reviews" value="1" {{ 'checked' if cs.client_reviews }}> The client reviews drafts after the AM (otherwise AM approval is final)</label>
+    <label class="ccf-f"><span class="ccf-l">Who posts approved content</span><select name="poster"><option value="">Default{% if cs.poster_is_default %} ({{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody found' }}){% endif %}</option>{% for p in people|sort(attribute='name') %}<option value="{{ p.id }}" {{ 'selected' if not cs.poster_is_default and cs.poster_person_id == p.id }}>{{ p.name }}</option>{% endfor %}</select></label>
+    <label class="ccf-chk"><input type="checkbox" name="pilot" value="1" {{ 'checked' if cs.pilot }}> Pilot client (AI topics and drafting switched on)</label>
+    <label class="ccf-f ct-wide"><span class="ccf-l">Words this client never wants used (comma separated; any of them blocks approval)</span><input name="avoid_words" value="{{ cs.avoid_words|join(', ') }}" placeholder="e.g. landscaper, affordable, cheap"></label>
+    <button class="btn btn-primary btn-small" type="submit">Save</button>
+  </form>
+  {% else %}
+  <p>{{ 'The client reviews after the AM.' if cs.client_reviews else 'AM approval is final.' }} Posted by {{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody set' }}.{% if cs.avoid_words %} Words to avoid: {{ cs.avoid_words|join(', ') }}.{% endif %}</p>
+  {% endif %}
+  <p class="small muted">AI spend this month: text ${{ '%.2f'|format(spend.text) }} of ${{ '%.2f'|format(spend.text_cap) }} · images ${{ '%.2f'|format(spend.image) }} of ${{ '%.2f'|format(spend.image_cap) }}.</p>
+</section>
+
+{% if events %}
+<section class="card">
+  <h2>Activity</h2>
+  <ul class="ct-log">{% for e in events %}<li><b>{{ e.action|replace('_', ' ') }}</b> by {{ e.actor or 'system' }} · {{ fmt_ago(e.at) }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

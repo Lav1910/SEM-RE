@@ -1,0 +1,7 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}Your content{% endblock %}
+{% block ct_h1 %}Your content{% endblock %}
+{% block ct_sub %}{{ names|join(', ') }}{% endblock %}
+{% block ct %}
+<section class="card"><p class="muted">Blogs and posts that are ready for your review will appear here.</p></section>
+{% endblock %}

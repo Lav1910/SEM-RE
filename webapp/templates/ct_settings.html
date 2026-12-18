@@ -1,0 +1,53 @@
+{% extends "ct_base.html" %}
+{% block ct_title %}AI models and costs{% endblock %}
+{% block ct_h1 %}AI models and costs{% endblock %}
+{% block ct_sub %}Which provider does each job, monthly caps per client, and every AI call with its cost. Keys stay on the server; this page only shows whether each one is set. No Gemini.{% endblock %}
+{% block ct %}
+<section class="card">
+  <h2>Providers</h2>
+  <table class="cc-table"><thead><tr><th scope="col">Provider</th><th scope="col">Used for</th><th scope="col">Key on the server</th><th></th></tr></thead>
+  <tbody>{% for p, d in providers.items() %}<tr><td><b>{{ d.label }}</b></td><td>{{ d.does|join(', ') }}</td>
+    <td>{% if configured[p] %}<span class="st green">{{ m.icon('green') }}Set</span>{% else %}<span class="st paused">{{ m.icon('paused') }}Not set ({{ d.key }})</span>{% endif %}</td>
+    <td>{% if configured[p] %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="test"><input type="hidden" name="provider" value="{{ p }}"><button class="btn btn-ghost btn-small" type="submit" title="Sends one tiny request; the cost is logged below">Test</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="card">
+  <h2>Who does which job</h2>
+  <form method="post" class="ct-form"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="jobs">
+  {% for job, label, kind in jobs %}
+    <label class="ccf-f"><span class="ccf-l">{{ label }}</span><select name="job-{{ job }}">{% for p in providers_for(kind) %}<option value="{{ p }}" {{ 'selected' if S.jobs[job] == p }}>{{ providers[p].label }}{{ '' if configured[p] else ' (no key)' }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  <button class="btn btn-primary btn-small" type="submit">Save</button></form>
+  <p class="small muted">Drafts can also be written outside the app (Claude Code or Codex on your own plans) and sent back through the API; those go through the same facts check and approvals. That arrives with drafting in Phase 2.</p>
+</section>
+<section class="card">
+  <h2>Monthly caps per client</h2>
+  <form method="post" class="ct-form"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="caps">
+    <label class="ccf-f"><span class="ccf-l">Text and research ($)</span><input type="number" step="0.01" min="0" name="text" value="{{ S.caps.text }}"></label>
+    <label class="ccf-f"><span class="ccf-l">Images ($)</span><input type="number" step="0.01" min="0" name="image" value="{{ S.caps.image }}"></label>
+    <button class="btn btn-primary btn-small" type="submit">Save</button></form>
+  <p class="small muted">A call is refused once a client's cap for the month is used up.</p>
+</section>
+<section class="card">
+  <h2>Spend this month</h2>
+  {% if spend %}
+  <table class="cc-table"><thead><tr><th scope="col">Client</th><th scope="col" class="num">Text</th><th scope="col" class="num">Images</th><th scope="col" class="num">Calls</th></tr></thead>
+  <tbody>{% for cid, s in spend.items() %}<tr><td>{{ names.get(cid) or 'Not tied to a client (tests)' }}</td><td class="num">${{ '%.2f'|format(s.text) }}</td><td class="num">${{ '%.2f'|format(s.image) }}</td><td class="num">{{ s.calls }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No AI calls yet this month.</p>{% endif %}
+  {% if recent %}
+  <h3>Latest calls</h3>
+  <table class="cc-table"><thead><tr><th scope="col">When</th><th scope="col">Job</th><th scope="col">Provider and model</th><th scope="col" class="num">Cost</th><th scope="col">Result</th></tr></thead>
+  <tbody>{% for r in recent %}<tr><td>{{ fmt_ago(r.at) }}</td><td>{{ r.job }}</td><td>{{ providers[r.provider].label if r.provider in providers else r.provider }}<span class="cc-sub">{{ r.model or '' }}</span></td>
+    <td class="num">${{ '%.4f'|format(r.cost or 0) }}<span class="cc-sub">{{ r.cost_how or '' }}</span></td><td>{% if r.ok %}OK{% else %}<span class="bad">{{ (r.error or 'failed')[:80] }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>Models and prices</h2>
+  <form method="post" class="ct-form"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="models">
+  {% for k, v in S.models.items() %}<label class="ccf-f"><span class="ccf-l">{{ k|replace('_', ' ') }}</span><input name="{{ k }}" value="{{ v }}"></label>{% endfor %}
+  <button class="btn btn-ghost btn-small" type="submit">Save models</button></form>
+  <form method="post" class="ct-form"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="prices">
+  {% for k, v in S.prices.items() %}<label class="ccf-f"><span class="ccf-l">{{ k|replace('_', ' ') }}{{ ' ($ each)' if k.endswith('each') else ' ($ per 1M tokens)' }}</span><input type="number" step="0.001" min="0" name="{{ k }}" value="{{ v }}"></label>{% endfor %}
+  <button class="btn btn-ghost btn-small" type="submit">Save prices</button></form>
+  <p class="small muted">Prices are estimates used only when a provider doesn't report the cost itself (Perplexity does). Check them against each provider's price page.</p>
+</section>
+{% endblock %}
