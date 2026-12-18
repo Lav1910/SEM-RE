@@ -8,7 +8,7 @@
     <p class="sub">Main keyword: <b>{{ it.keyword or '—' }}</b> · Due {{ fmt_date(it.due) }} · <span class="ct-stage s-{{ it.stage }}">{{ STAGE_LABEL[it.stage] }}</span>
       {% if topic and topic.clash == 'block' %} · <span class="tag red">Keyword clash, used with a reason</span>{% elif topic and topic.clash == 'flag' %} · <span class="tag amber">Keyword close to an existing page</span>{% endif %}</p>
   </div>
-  <div class="hc-acts"><span class="small muted">AI images: {{ 'on (within the monthly image cap)' if images_on else 'off' }}</span></div>
+  <div class="hc-acts">{% if cur %}<a class="btn btn-ghost btn-small" href="{{ url_for('ct_item_preview', iid=it.id) }}" target="_blank" rel="noopener">Preview</a>{% endif %}<span class="small muted">AI images: {{ 'on (within the monthly image cap)' if images_on else 'off' }}</span></div>
 </section>
 {% endblock %}
 {% block ct %}
@@ -84,7 +84,7 @@
 
 {% if it.kind == 'blog' %}
 <section class="card" id="finalise">
-  <h2>Edit and finalise</h2>
+  <div class="ct-inline" style="justify-content:space-between"><h2 style="margin:0">Edit and finalise</h2>{% if cur %}<a class="btn btn-primary btn-small" href="{{ url_for('ct_item_preview', iid=it.id) }}" target="_blank" rel="noopener">Preview as on the website</a>{% endif %}</div>
   {% if pub.final %}<p><span class="st green">{{ m.icon('green') }}Finalised</span> Version {{ it.finalised_n }}, by {{ it.finalised_by }}, {{ fmt_ago(it.finalised_at) }}. Any change makes a new version that needs finalising again.</p>{% endif %}
   {% if cur %}
   <form method="post" action="{{ url_for('ct_item_edit', iid=it.id) }}" class="ct-form ct-edit">
