@@ -6,12 +6,17 @@
 {% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300&family=IBM+Plex+Mono:wght@400&display=swap"><script>try { if (!sessionStorage.getItem("ksSeen")) { document.documentElement.classList.add("ks-first"); sessionStorage.setItem("ksSeen", "1"); } } catch (e) {}</script><link rel="stylesheet" href="{{ url_for('static', filename='cc.css') }}"><script src="{{ url_for('static', filename='cc-logos.js') }}" defer></script>{% endblock %}
 {# change 69: the Delivery area has its own side menu, like Audits and an audit report, so it reads as one app #}
 {% block sidebar %}{% set nav = cc_nav() %}
-<nav class="side cc-side" aria-label="Delivery">
+{% set camp = cc_tab and cc_tab.startswith('cc_seo') %}{# change 101: Campaigns pages share this layout with their own menu #}
+<nav class="side cc-side" aria-label="{{ 'Campaigns' if camp else 'Delivery' }}">
   {# change 85: the Delivery area is Keystone by HBM (the rest of the app stays AEO Snapshot) #}
   <a class="wm ks-wm" href="{{ url_for('cc_portfolio') }}" aria-label="Keystone by HBM"><span class="ks-name" aria-hidden="true">keystone<span class="ks-dot">.</span></span><span class="ks-by" aria-hidden="true"><i></i><span>BY HBM</span></span></a>
+  {% if camp %}
+  <div class="side-group">Campaigns</div>
+  <a class="side-link {{ 'on' if cc_tab == 'cc_seo' }}" href="{{ url_for('cc_seo') }}">All clients</a>
+  <a class="side-link {{ 'on' if cc_tab == 'cc_seo_settings' }}" href="{{ url_for('cc_seo_settings') }}">Settings</a>
+  {% else %}
   <div class="side-group">Delivery</div>
   <a class="side-link {{ 'on' if cc_tab == 'cc_portfolio' }}" href="{{ url_for('cc_portfolio') }}">All clients{% if nav.red %} <span class="side-count red" title="Clients that need action">{{ nav.red }}</span>{% endif %}</a>
-  <a class="side-link {{ 'on' if cc_tab and cc_tab.startswith('cc_seo') }}" href="{{ url_for('cc_seo') }}">SEO tasks</a>
   <a class="side-link {{ 'on' if cc_tab == 'cc_guide' }}" href="{{ url_for('cc_guide') }}">How it works</a>
   {% block side_client %}{% endblock %}
   <div class="side-group">Set up</div>
@@ -19,6 +24,7 @@
   {% if cc_edit %}<a class="side-link {{ 'on' if cc_tab == 'cc_import' }}" href="{{ url_for('cc_import') }}">Import clients</a>{% endif %}
   <div class="side-group">Data</div>
   <a class="side-link {{ 'on' if cc_tab == 'cc_sync' }}" href="{{ url_for('cc_sync') }}">Sources and sync</a>
+  {% endif %}
   {% if nav.spaces %}
   <div class="side-group">Clients</div>
   {% for sp in nav.spaces %}{% set here = (cc_client_id or 0) in sp.clients|map(attribute='id')|list %}
@@ -30,7 +36,7 @@
       <span class="space-count" title="{{ sp.clients|length }} clients{% if sp.red %}, {{ sp.red }} need action{% endif %}">{{ sp.clients|length }}</span>
     </summary>
     {% for cl in sp.clients %}
-    <a class="side-link side-client {{ 'on' if cl.id == (cc_client_id or 0) }}" href="{{ url_for('cc_client', cid=cl.id) }}">
+    <a class="side-link side-client {{ 'on' if cl.id == (cc_client_id or 0) }}" href="{{ url_for('cc_seo_client', cid=cl.id) if camp else url_for('cc_client', cid=cl.id) }}">
       <svg class="folder" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25c0-.83.67-1.5 1.5-1.5h3.1l1.4 1.5h5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5h-9.5c-.83 0-1.5-.67-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
       <span class="cn">{{ cl.name }}</span>
       <span class="side-dot {{ cl.health or 'amber' }}" title="{{ (cl.health or 'amber')|capitalize }}" aria-hidden="true">{{ m.icon(cl.health or 'amber') }}</span><span class="sr-only"> ({{ cl.health or 'amber' }})</span>
@@ -51,18 +57,25 @@
 </script>
 <div class="cc" data-edit="{{ '1' if cc_edit else '0' }}">
   {# under 1100 px the side menu hides (as everywhere in the app), so the same links show as a row here #}
+  {% set camp = cc_tab and cc_tab.startswith('cc_seo') %}
+  {% if camp %}
+  <nav class="cc-tabs cc-narrow" aria-label="Campaigns sections">
+    <a href="{{ url_for('cc_seo') }}" class="{{ 'on' if cc_tab in ('cc_seo', 'cc_seo_client') }}">All clients</a>
+    <a href="{{ url_for('cc_seo_settings') }}" class="{{ 'on' if cc_tab == 'cc_seo_settings' }}">Settings</a>
+  </nav>
+  {% else %}
   <nav class="cc-tabs cc-narrow" aria-label="Delivery sections">
     <a href="{{ url_for('cc_portfolio') }}" class="{{ 'on' if cc_tab in ('cc_portfolio','cc_client') }}">All clients</a>
-    <a href="{{ url_for('cc_seo') }}" class="{{ 'on' if cc_tab and cc_tab.startswith('cc_seo') }}">SEO tasks</a>
     <a href="{{ url_for('cc_scope') }}" class="{{ 'on' if cc_tab == 'cc_scope' }}">Scope</a>
     <a href="{{ url_for('cc_import') }}" class="{{ 'on' if cc_tab == 'cc_import' }}">Import</a>
     <a href="{{ url_for('cc_sync') }}" class="{{ 'on' if cc_tab == 'cc_sync' }}">Sources</a>
     <a href="{{ url_for('cc_guide') }}" class="{{ 'on' if cc_tab == 'cc_guide' }}">How it works</a>
   </nav>
+  {% endif %}
   {% block cc_header %}
   <section class="card cc-headcard">
     <div class="hc-main">
-      <span class="eyebrow-sm">SEO Delivery Command Center</span>
+      <span class="eyebrow-sm">{{ 'Campaigns · SEO work from ClickUp' if cc_tab and cc_tab.startswith('cc_seo') else 'SEO Delivery Command Center' }}</span>
       <h1>{% block cc_h1 %}Portfolio{% endblock %}</h1>
       <p class="sub">{% block cc_sub %}{% endblock %}</p>
     </div>

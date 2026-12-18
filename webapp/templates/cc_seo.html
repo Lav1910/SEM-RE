@@ -1,8 +1,8 @@
 {% extends "cc_base.html" %}
 {% import "_cc.html" as m %}
 {% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}">{% endblock %}
-{% block cc_title %}SEO tasks{% endblock %}
-{% block cc_h1 %}SEO tasks{% endblock %}
+{% block cc_title %}Campaigns{% endblock %}
+{% block cc_h1 %}Campaigns{% endblock %}
 {% block cc_sub %}Every client's SEO work from ClickUp, without the website, ads and other projects. Open a client to see and update their SEO tasks; changes go back to ClickUp.{% endblock %}
 {% block cc_meta %}
   <span class="seo-mode m-{{ S.write_mode }}" title="Whether changes made here are written to ClickUp">Write-back: {{ {'off': 'off', 'test': 'test list only', 'on': 'on'}[S.write_mode] }}</span>
