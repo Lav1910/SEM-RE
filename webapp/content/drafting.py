@@ -99,6 +99,8 @@ FACTS SHEET. Only VERIFIED facts may back a claim about the client. You may use 
 facts_used, so the reviewer sees it must be verified first. Never state anything about the client that isn't here.
 {F.for_prompt(facts)}
 
+WORDS THIS CLIENT NEVER WANTS USED (any of them blocks approval): {', '.join(_avoid(client)) or 'none set'}
+
 SITE URLS (the only pages you may link to):
 {chr(10).join(urls) or '(none known)'}
 
@@ -107,6 +109,11 @@ WRITING RULES (follow every one; hard rules are absolute):
 
 Return JSON only, in this shape:
 {SHAPES[kind]}"""
+
+
+def _avoid(client):
+    from .core import client_settings
+    return client_settings([client["id"]])[client["id"]]["avoid_words"]
 
 
 def draft(item, client, by=None, note=None):
@@ -172,13 +179,23 @@ def _copy(item, body):
                       faq, body.get("cta") or ""])
 
 
-def rule_issues(item, body, urls):
+def avoid_rx(word):
+    """Whole-word, case-insensitive; a plain word also catches its plural (landscaper -> landscapers) and hyphenated forms."""
+    w = re.escape(word.strip().lower()).replace(r"\ ", r"[\s-]+")
+    return re.compile(rf"(?<![\w-]){w}(?:s|es)?(?![\w-])", re.I)
+
+
+def rule_issues(item, body, urls, avoid=()):
     out = []
     text = _copy(item, body)
     low = text.lower()
     for p in BANNED:
         if p in low:
             out.append({"type": "banned_phrase", "severity": "block", "text": p, "detail": "Banned generic phrasing"})
+    for w in avoid:
+        m = avoid_rx(w).search(text)
+        if m:
+            out.append({"type": "client_avoid", "severity": "block", "text": m.group(0), "detail": "One of this client's words to avoid"})
     body_only = body.get("text") if item["kind"] == "gbp_post" else (body.get("body_markdown") or "")
     if "!" in body_only:
         out.append({"type": "style", "severity": "block", "text": "!", "detail": "Exclamation mark in the copy"})
@@ -230,7 +247,8 @@ def check(item, client, body, by=None):
     facts = F.for_client(client["id"])
     byid = {f"F{f['id']}": f for f in facts}
     urls = T.site_urls(client["id"], client.get("domain"))
-    issues = rule_issues(item, body, urls)
+    from .core import client_settings
+    issues = rule_issues(item, body, urls, client_settings([client["id"]])[client["id"]]["avoid_words"])
     prompt = f"""List every claim in this copy that a fact-checker must check, and match each to the facts sheet.
 Kinds: "client" (anything about the business: services, areas, experience, credentials, warranties, prices, process, people,
 results), "person" (any named person), "number" (any figure, cost, size, time or statistic not about the client), "general"

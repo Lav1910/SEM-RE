@@ -96,6 +96,16 @@ class Links(unittest.TestCase):
         self.assertNotIn("utm_source=x", body["link_with_utm"])
         self.assertEqual([i for i in D.rule_issues(item, body, ["https://t.example/blog/snow/?ref=1"]) if i["type"] == "link"], [])
 
+    def test_client_words_to_avoid_block(self):
+        item = {"kind": "gbp_post", "month": "2026-12", "keyword": "x"}
+        urls = ["https://t.example/decks/"]
+        avoid = ["landscaper", "affordable", "budget friendly", "cheap"]
+        for text, hit in (("Winnipeg landscapers often say", "landscapers"), ("a Budget-Friendly patio", "Budget-Friendly"),
+                          ("not cheap", "cheap"), ("Our landscaping design-build work", None), ("cheapest", None)):
+            body = D.normalise(item, {"text": text + " " + "word " * 80, "link_url": urls[0]})
+            found = [i["text"] for i in D.rule_issues(item, body, urls, avoid) if i["type"] == "client_avoid"]
+            self.assertEqual(found, [hit] if hit else [], text)
+
     def test_blog_rule_issues(self):
         item = {"kind": "blog", "month": "2026-12"}
         urls = ["https://t.example/", "https://t.example/decks/", "https://t.example/fences/"]

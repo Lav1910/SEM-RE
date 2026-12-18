@@ -171,11 +171,12 @@
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
     <label class="ccf-chk"><input type="checkbox" name="client_reviews" value="1" {{ 'checked' if cs.client_reviews }}> The client reviews drafts after the AM (otherwise AM approval is final)</label>
     <label class="ccf-f"><span class="ccf-l">Who posts approved content</span><select name="poster"><option value="">Default{% if cs.poster_is_default %} ({{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody found' }}){% endif %}</option>{% for p in people|sort(attribute='name') %}<option value="{{ p.id }}" {{ 'selected' if not cs.poster_is_default and cs.poster_person_id == p.id }}>{{ p.name }}</option>{% endfor %}</select></label>
-    <label class="ccf-chk"><input type="checkbox" name="pilot" value="1" {{ 'checked' if cs.pilot }}> Pilot client (AI drafting and images switched on in Phase 2)</label>
+    <label class="ccf-chk"><input type="checkbox" name="pilot" value="1" {{ 'checked' if cs.pilot }}> Pilot client (AI topics and drafting switched on)</label>
+    <label class="ccf-f ct-wide"><span class="ccf-l">Words this client never wants used (comma separated; any of them blocks approval)</span><input name="avoid_words" value="{{ cs.avoid_words|join(', ') }}" placeholder="e.g. landscaper, affordable, cheap"></label>
     <button class="btn btn-primary btn-small" type="submit">Save</button>
   </form>
   {% else %}
-  <p>{{ 'The client reviews after the AM.' if cs.client_reviews else 'AM approval is final.' }} Posted by {{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody set' }}.</p>
+  <p>{{ 'The client reviews after the AM.' if cs.client_reviews else 'AM approval is final.' }} Posted by {{ (P.get(cs.poster_person_id) or {}).get('name') or 'nobody set' }}.{% if cs.avoid_words %} Words to avoid: {{ cs.avoid_words|join(', ') }}.{% endif %}</p>
   {% endif %}
   <p class="small muted">AI spend this month: text ${{ '%.2f'|format(spend.text) }} of ${{ '%.2f'|format(spend.text_cap) }} · images ${{ '%.2f'|format(spend.image) }} of ${{ '%.2f'|format(spend.image_cap) }}.</p>
 </section>

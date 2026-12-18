@@ -203,11 +203,12 @@ def ct_client_settings(cid):
     poster = request.form.get("poster") or None
     if poster and not db.q("SELECT 1 FROM cc_people WHERE id=?", (int(poster),), one=True):
         poster = None
+    avoid = ", ".join(w.strip() for w in (request.form.get("avoid_words") or "").split(",") if w.strip())[:500] or None
     vals = {"client_reviews": 1 if request.form.get("client_reviews") == "1" else 0, "poster_person_id": int(poster) if poster else None,
-            "pilot": 1 if request.form.get("pilot") == "1" else 0}
+            "pilot": 1 if request.form.get("pilot") == "1" else 0, "avoid_words": avoid}
     db.upsert("ct_client_settings", {"client_id": cid, **vals, "updated_by": _me(), "updated_at": now()}, ["client_id"])
     log("client_settings", client_id=cid, actor=_me(), role=g.ct_role,
-        detail={"before": {k: before[k] for k in ("client_reviews", "poster_person_id", "pilot")}, "after": vals})
+        detail={"before": {k: before[k] for k in ("client_reviews", "poster_person_id", "pilot", "avoid_words")}, "after": vals})
     flash("Saved.", "ok")
     return redirect(url_for("ct_client", cid=cid) + "#settings")
 

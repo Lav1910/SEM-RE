@@ -72,7 +72,18 @@ def ensure():
         db.ensure_schema(SCHEMA)
         db.ensure_schema(facts.SCHEMA)
         db.ensure_schema(topics.SCHEMA)
+        _add_column("ct_client_settings", "avoid_words", "TEXT")
         _ready = True
+
+
+def _add_column(table, col, typ):
+    """Columns added after a table first shipped (the module's own; Keystone's LATER_COLUMNS runs before these tables exist)."""
+    if db.PG:
+        db.x(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {typ}")
+        return
+    with db.connect() as c:
+        if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+            c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
 
 
 def now():
@@ -175,7 +186,8 @@ def client_settings(client_ids=None):
     for cid in ids:
         r = rows.get(cid) or {}
         out[cid] = {"client_reviews": bool(r.get("client_reviews", 1)), "poster_person_id": r.get("poster_person_id") or poster,
-                    "poster_is_default": not r.get("poster_person_id"), "pilot": bool(r.get("pilot", 0))}
+                    "poster_is_default": not r.get("poster_person_id"), "pilot": bool(r.get("pilot", 0)),
+                    "avoid_words": avoid_list(r.get("avoid_words"))}
     return out
 
 
@@ -184,3 +196,8 @@ def default_poster_id():
         if re.match(DEFAULT_POSTER, (r["name"] or "").strip(), re.I):
             return r["id"]
     return None
+
+
+def avoid_list(text):
+    """The client's own words to avoid: a comma-separated setting. Any of them in a draft blocks approval."""
+    return [w.strip() for w in (text or "").split(",") if w.strip()]
