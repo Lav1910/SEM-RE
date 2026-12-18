@@ -1232,3 +1232,6 @@ def cc_client_gbp(cid):
     _kick()
     flash("Business Profile choice saved; it syncs in the background.", "good")
     return redirect(url_for("cc_client", cid=cid) + "#t-setup")
+
+
+from . import seo_views  # noqa: E402,F401  (change 101: SEO tasks, an SEO-only ClickUp inside Delivery)

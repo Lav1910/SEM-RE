@@ -114,14 +114,18 @@ def folders_for_import(calls=None):
     return out
 
 
-def folder_tasks(folder_id, calls=None, max_pages=10):
+def folder_tasks(folder_id, calls=None, max_pages=10, lists_out=None):
+    """Every task in the folder's lists. lists_out (a list) also collects the lists themselves (change 101)."""
     tasks = []
     for li in get(f"/folder/{folder_id}/list", {"archived": "false"}, calls).get("lists") or []:
+        if lists_out is not None:
+            lists_out.append(li)
         for page in range(max_pages):
             data = get(f"/list/{li['id']}/task", {"include_closed": "true", "subtasks": "true", "page": page}, calls)
             batch = data.get("tasks") or []
             for t in batch:
                 t["_list"] = li.get("name") or ""
+                t["_list_id"] = str(li.get("id"))
             tasks += batch
             if data.get("last_page", True) or len(batch) < 100:
                 break
@@ -206,3 +210,51 @@ def ms(v):
         return int(v) / 1000 if v not in (None, "") else None
     except (TypeError, ValueError):
         return None
+
+
+# ---------------------------------------------------------------- change 101: what the SEO tasks view reads (GET only)
+ID_RX = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+
+
+def _id(v):
+    v = str(v or "")
+    if not ID_RX.match(v):
+        raise ClickUpError("Not a ClickUp id")
+    return v
+
+
+def task(task_id, calls=None):
+    """One task with its description (markdown) and current status, assignees and dates."""
+    return get(f"/task/{_id(task_id)}", {"include_markdown_description": "true"}, calls)
+
+
+def comments(task_id, limit=20, calls=None):
+    """Newest first: [{who, at, text}]. Text is plain (shown escaped)."""
+    out = []
+    for c in get(f"/task/{_id(task_id)}/comment", calls=calls).get("comments") or []:
+        text = c.get("comment_text") or "".join(x.get("text", "") for x in c.get("comment") or [] if isinstance(x, dict))
+        user = c.get("user") or {}
+        out.append({"who": user.get("username") or user.get("email") or "Someone", "at": ms(c.get("date")), "text": (text or "")[:4000]})
+    out.sort(key=lambda x: x["at"] or 0, reverse=True)
+    return out[:limit]
+
+
+def list_statuses(list_id, calls=None):
+    """[{status, type, color, orderindex}] in ClickUp's order: what a task in this list can be moved to."""
+    li = get(f"/list/{_id(list_id)}", calls=calls)
+    out = [{"status": s.get("status"), "type": s.get("type"), "color": s.get("color"), "orderindex": s.get("orderindex")}
+           for s in li.get("statuses") or [] if s.get("status")]
+    return sorted(out, key=lambda s: int(s["orderindex"]) if str(s.get("orderindex", "")).lstrip("-").isdigit() else 0)
+
+
+def members(calls=None):
+    """Everyone in the workspace: [{id, name, email, initials, color}]. Emails stay on the server (assignee picker only)."""
+    out = []
+    for t in get("/team", calls=calls).get("teams") or []:
+        for m in t.get("members") or []:
+            u = m.get("user") or {}
+            if u.get("id"):
+                out.append({"id": str(u["id"]), "name": u.get("username") or u.get("email") or "", "email": u.get("email"),
+                            "initials": u.get("initials") or "", "color": u.get("color") or ""})
+        break
+    return out

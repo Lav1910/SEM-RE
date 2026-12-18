@@ -1,0 +1,49 @@
+{% extends "cc_base.html" %}
+{% import "_cc.html" as m %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}">{% endblock %}
+{% block cc_title %}Campaigns{% endblock %}
+{% block cc_h1 %}Campaigns{% endblock %}
+{% block cc_sub %}Every client's SEO work from ClickUp, without the website, ads and other projects. Open a client to see and update their SEO tasks; changes go back to ClickUp.{% endblock %}
+{% block cc_meta %}
+  <span class="seo-mode m-{{ S.write_mode }}" title="Whether changes made here are written to ClickUp">Write-back: {{ {'off': 'off', 'test': 'test list only', 'on': 'on'}[S.write_mode] }}</span>
+  {% if cc_edit %}<a class="btn btn-ghost btn-small" href="{{ url_for('cc_seo_settings') }}">Settings</a>{% endif %}
+{% endblock %}
+{% block cc %}
+{% if not clickup_on %}
+<div class="cc-banner amber">{{ m.icon('amber') }}<div><b>ClickUp isn't connected.</b> Add <code>CLICKUP_API_TOKEN</code> to the server's settings.</div></div>
+{% endif %}
+<form class="cc-filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search clients" class="seo-search" aria-label="Search clients">
+  <span class="count">{{ rows|length }} of {{ total }} clients · {{ linked }} linked to ClickUp</span>
+</form>
+<section class="card seo-clients">
+  <div class="cc-scroll"><table class="cc-table seo-ctable">
+    <thead><tr><th scope="col">Client</th><th scope="col" class="num">SEO lists</th><th scope="col" class="num">Open SEO tasks</th>
+      <th scope="col" class="num">Overdue</th><th scope="col" class="num">Due in 7 days</th><th scope="col" class="num" title="Waiting on a review, approval or the client">Waiting</th><th scope="col" class="seo-synced">Synced</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set lg = L.get(r.id) %}
+    <tr class="seo-crow" data-href="{{ url_for('cc_seo_client', cid=r.id) }}">
+      <td><a class="seo-cname" href="{{ url_for('cc_seo_client', cid=r.id) }}">
+        <span class="seo-logo" data-bg="{{ lg.bg if lg and lg.bg in ('light', 'dark') else 'auto' }}">{% if lg and lg.has %}<img src="{{ url_for('cc_logo', cid=r.id, v=lg.v) }}" alt="" loading="lazy"{% if lg.mime == 'image/svg+xml' %} data-type="svg"{% endif %}>{% else %}<span>{{ r.initials }}</span>{% endif %}</span>
+        <span><b>{{ r.name }}</b><span class="cc-sub">{{ r.package or 'Package not set' }}{% if r.am %} · {{ r.am }}{% endif %}</span></span></a></td>
+      {% if not r.clickup_folder %}
+      <td colspan="6" class="muted small">No ClickUp folder linked</td>
+      {% elif not r.lists_total %}
+      <td colspan="5" class="muted small">Not read from ClickUp yet: open the client to sync</td><td>—</td>
+      {% else %}
+      <td class="num">{{ r.lists_seo }}<span class="muted">/{{ r.lists_total }}</span></td>
+      <td class="num"><b>{{ r.open }}</b></td>
+      <td class="num">{% if r.overdue %}<span class="seo-bad">{{ r.overdue }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+      <td class="num">{{ r.week or '0' }}</td>
+      <td class="num">{{ r.review or '0' }}</td>
+      <td class="small muted">{{ fmt_ago(r.synced) }}</td>
+      {% endif %}
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">No clients match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<script>document.querySelectorAll('.seo-crow').forEach(function(tr){tr.addEventListener('click',function(e){if(e.target.closest('a'))return;location.href=tr.dataset.href;});});</script>
+{% endblock %}

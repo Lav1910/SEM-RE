@@ -1,0 +1,52 @@
+{% extends "cc_base.html" %}
+{% import "_cc.html" as m %}
+{% block tail_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='cc-seo.css') }}">{% endblock %}
+{% block cc_title %}Campaigns settings{% endblock %}
+{% block cc_h1 %}Campaigns settings{% endblock %}
+{% block cc_sub %}Whether changes made in Keystone are written to ClickUp, live updates from ClickUp, and every write Keystone has sent.{% endblock %}
+{% block cc %}
+<section class="card">
+  <h2>Write-back to ClickUp</h2>
+  <p class="small muted">Status, start and due dates, assignees, comments and new tasks. ClickUp shows every change as the owner of the server's ClickUp token, so comments start with "Posted from Keystone by" and the person's name. Every write is logged below. Only Delivery owners can make changes.</p>
+  {% if owner %}
+  <form method="post" class="seo-settings">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="write">
+    {% for k, lab in modes %}<label class="seo-chk"><input type="radio" name="write_mode" value="{{ k }}" {{ 'checked' if S.write_mode == k }}> {{ lab }}</label>{% endfor %}
+    <label class="ccf-f"><span class="ccf-l">Test list (for "Test list only")</span>
+      <select name="test_list"><option value="">None chosen</option>{% for l in lists %}<option value="{{ l.list_id }}" {{ 'selected' if S.test_list == l.list_id }}>{{ l.client }} · {{ l.name }}</option>{% endfor %}</select></label>
+    <button class="btn btn-primary btn-small" type="submit">Save</button>
+  </form>
+  {% else %}<p>Write-back is <b>{{ {'off': 'off', 'test': 'test list only', 'on': 'on'}[S.write_mode] }}</b>.</p>{% endif %}
+  {% if S.set_by %}<p class="small muted">Last changed by {{ S.set_by }}, {{ fmt_ago(S.set_at) }}.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Live updates from ClickUp</h2>
+  {% if wh %}
+  <p><span class="tag green">On</span> ClickUp tells Keystone about task changes within seconds. Switched on by {{ wh.by }}, {{ fmt_ago(wh.at) }}.</p>
+  {% if owner %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="webhook_off"><button class="btn btn-ghost btn-small">Switch off</button></form>{% endif %}
+  {% else %}
+  <p><span class="tag grey">Off</span> Tasks are read again when a client is opened (if over 2 minutes old) and with Refresh.</p>
+  <p class="small muted">Switching on creates one webhook in the ClickUp workspace that sends task changes to {{ public or 'this Keystone' }}. It only works on the live Keystone address, not on a laptop.</p>
+  {% if owner %}<form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="webhook_on"><button class="btn btn-ghost btn-small">Switch on live updates</button></form>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Assignee list</h2>
+  <p class="small muted">The ClickUp workspace's members, read once a day for the assignee picker.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="members"><button class="btn btn-ghost btn-small" {{ 'disabled' if not owner }}>Read again now</button></form>
+</section>
+
+<section class="card">
+  <h2>Writes sent to ClickUp</h2>
+  {% if writes %}
+  <div class="cc-scroll"><table class="cc-table">
+    <thead><tr><th scope="col">When</th><th scope="col">By</th><th scope="col">Client</th><th scope="col">Change</th><th scope="col">Result</th></tr></thead>
+    <tbody>{% for w in writes %}<tr><td class="small">{{ fmt_ago(w.at) }}</td><td class="small">{{ w.by_email }}</td><td>{{ w.client or '—' }}</td>
+      <td>{{ w.action|replace('_', ' ') }}{% if w.detail_j.to is defined %}: {{ w.detail_j.to }}{% elif w.detail_j.name %}: {{ w.detail_j.name }}{% endif %}{% if w.task_id %}<span class="cc-sub">task {{ w.task_id }}</span>{% endif %}</td>
+      <td>{% if w.ok %}<span class="tag green">Done</span>{% else %}<span class="tag red" title="{{ w.error }}">Failed</span><span class="cc-sub">{{ (w.error or '')[:120] }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Nothing written to ClickUp yet.</p>{% endif %}
+</section>
+{% endblock %}
