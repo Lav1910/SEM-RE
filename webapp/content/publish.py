@@ -84,7 +84,7 @@ def finalise_blockers(item, version):
             out.append("The blog needs a title.")
         if not (body.get("meta_description") or "").strip():
             out.append("The blog needs a meta description.")
-        if not (item.get("slug") or "").strip():
+        if not ((item.get("slug") or "").strip() or slugify(item.get("keyword") or item.get("title") or "")):
             out.append("The blog needs a URL slug.")
         if not featured(item["id"]):
             out.append("Choose a featured image.")
@@ -98,6 +98,9 @@ def finalise(item, client, by):
     blockers = finalise_blockers(item, v)
     if blockers:
         raise PublishError(" ".join(blockers))
+    if not (item.get("slug") or "").strip():  # the slug the page suggested (from the keyword) unless the team set one
+        item["slug"] = slugify(item.get("keyword") or item.get("title") or "")
+        db.x("UPDATE ct_items SET slug=? WHERE id=?", (item["slug"], item["id"]))
     db.x("UPDATE ct_versions SET locked=1 WHERE id=?", (v["id"],))
     db.x("UPDATE ct_items SET stage='approved', finalised_n=?, finalised_by=?, finalised_at=?, updated_at=? WHERE id=?",
          (v["n"], by, now(), now(), item["id"]))
