@@ -330,6 +330,7 @@
         changed = true;
         if (r.task) j.task = r.task;
         if (r.comments) j.comments = r.comments;
+        if (typeof r.description === 'string') j.description = r.description;
         render(j);
         var nt = $('.sd-toast', dbody); if (nt) { nt.textContent = okText || 'Saved in ClickUp'; nt.className = 'sd-toast show ok'; setTimeout(function () { nt.className = 'sd-toast'; }, 2200); }
         return r;
@@ -501,8 +502,44 @@
     prop('tags', 'Tags', tags);
     main.appendChild(grid);
 
-    main.appendChild(el('h3', { class: 'sd-h', text: 'Description' }));
-    main.appendChild(j.description ? el('div', { class: 'sd-desc' }, [markdown(j.description)]) : el('p', { class: 'sd-empty', text: 'No description in ClickUp.' }));
+    // description: shown as ClickUp formats it; owners can edit the markdown, saved straight to ClickUp (change 118)
+    var dHead = el('div', { class: 'sd-dhead' }, [el('h3', { class: 'sd-h', text: 'Description' })]);
+    var dBox = el('div', { class: 'sd-dbox' });
+    function showDesc() {
+      dBox.innerHTML = '';
+      dBox.appendChild(j.description ? el('div', { class: 'sd-desc' }, [markdown(j.description)])
+        : el('p', { class: 'sd-empty', text: canWrite ? 'No description yet. Add one with Edit.' : 'No description in ClickUp.' }));
+    }
+    showDesc();
+    if (canWrite) {
+      var editD = el('button', { type: 'button', class: 'sd-edit', 'aria-label': 'Edit description', title: 'Edit description' }, [icon(ICONS.edit || 'M4 20h4L19 9l-4-4L4 16z|M14 6l4 4'), el('span', { text: 'Edit' })]);
+      editD.addEventListener('click', function () {
+        editD.hidden = true;
+        var area = el('textarea', { class: 'sd-dedit', rows: '8', 'aria-label': 'Description (markdown)', placeholder: 'Describe the task. Markdown works: **bold**, - lists, ## headings, links.' });
+        area.value = j.description || '';
+        var save = el('button', { type: 'button', class: 'btn btn-primary btn-small' }, [el('span', { text: 'Save to ClickUp' })]);
+        var cancel = el('button', { type: 'button', class: 'btn btn-ghost btn-small' }, [el('span', { text: 'Cancel' })]);
+        var foot = el('div', { class: 'sd-dfoot' }, [el('span', { class: 'sd-hint', text: 'Saved to ClickUp as the task\'s description · ⌘/Ctrl + Enter saves · Esc cancels' }), el('span', { class: 'sd-dacts' }, [cancel, save])]);
+        dBox.innerHTML = ''; dBox.appendChild(area); dBox.appendChild(foot);
+        function fit() { area.style.height = 'auto'; area.style.height = Math.min(Math.max(area.scrollHeight, 160), 520) + 'px'; }
+        area.addEventListener('input', fit); fit(); area.focus();
+        function stop() { editD.hidden = false; showDesc(); }
+        function go() {
+          if (area.value.trim() === (j.description || '').trim()) { stop(); return; }
+          save.disabled = cancel.disabled = area.disabled = true;
+          change('description', area.value, 'Description saved in ClickUp').then(function (r) { if (!r.ok) { save.disabled = cancel.disabled = area.disabled = false; } });
+        }
+        save.addEventListener('click', go);
+        cancel.addEventListener('click', stop);
+        area.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); }
+        });
+      });
+      dHead.appendChild(editD);
+    }
+    main.appendChild(dHead);
+    main.appendChild(dBox);
 
     // activity: comments oldest first, the box at the bottom
     side.appendChild(el('div', { class: 'sd-ahead' }, [el('h3', { class: 'sd-h', text: 'Activity' }), el('span', { class: 'sd-count', text: (j.comments || []).length ? String(j.comments.length) : '' })]));
