@@ -31,7 +31,8 @@ h1 { font:700 clamp(30px, 4.4vw, 44px)/1.15 var(--head); margin:0 0 14px; letter
 .faq { margin-top:44px; border-top:1px solid var(--line); padding-top:24px; } .faq h2 { font:700 26px var(--head); margin:0 0 12px; }
 .faq details { border-bottom:1px solid var(--line); padding:14px 0; } .faq summary { font:600 17px var(--head); cursor:pointer; }
 .cta-box { margin-top:44px; padding:28px; border-radius:12px; background:var(--deep); color:var(--ondeep); }
-.cta-box p { margin:0 0 16px; font:600 20px/1.4 var(--head); } .cta-box a { display:inline-block; background:var(--p); color:var(--onp); padding:12px 22px; border-radius:6px; font:600 15px var(--head); text-decoration:none; }
+.cta-box .cta-text p { margin:0 0 16px; font:600 20px/1.4 var(--head); } .cta-box .cta-text a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
+.cta-box a.cta-btn { display:inline-block; background:var(--p); color:var(--onp); padding:12px 22px; border-radius:6px; font:600 15px var(--head); text-decoration:none; }
 .site-foot { padding:28px 5vw; background:var(--deep); color:var(--ondeep); font-size:13px; opacity:.95; }
 .seo { max-width:760px; margin:0 auto 40px; padding:16px 20px; border:1px dashed var(--line); border-radius:10px; font:13px/1.5 Poppins, system-ui, sans-serif; color:var(--muted); background:rgba(255,255,255,.6); }
 .seo .g-t { color:#1a0dab; font-size:18px; } .seo .g-u { color:#006621; }
@@ -56,7 +57,7 @@ h1 { font:700 clamp(30px, 4.4vw, 44px)/1.15 var(--head); margin:0 0 14px; letter
     {% if feat %}<figure class="hero"><img src="{{ url_for('ct_media_img', mid=feat.id) }}" alt="{{ feat.alt or '' }}">{% if feat.source == 'ai' %}<figcaption>Illustration</figcaption>{% endif %}</figure>{% endif %}
     <div class="body">{{ html|safe }}</div>
     {% if b.faq %}<section class="faq"><h2>Frequently asked questions</h2>{% for x in b.faq %}<details {{ 'open' if loop.first }}><summary>{{ x.q }}</summary><p>{{ x.a }}</p></details>{% endfor %}</section>{% endif %}
-    {% if b.cta %}<div class="cta-box" id="contact"><p>{{ b.cta }}</p><a href="#">Contact {{ c.name }}</a></div>{% endif %}
+    {% if cta %}<div class="cta-box" id="contact"><div class="cta-text">{{ cta|safe }}</div><a class="cta-btn" href="#">Contact {{ c.name }}</a></div>{% endif %}
   </article>
   <footer class="site-foot">© {{ c.name }}{% if c.domain %} · {{ c.domain }}{% endif %}</footer>
 </div>

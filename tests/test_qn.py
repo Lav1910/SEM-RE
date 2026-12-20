@@ -237,3 +237,32 @@ class Flow(WithApp):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DataForSEORetry(unittest.TestCase):
+    """Change 119: a temporary DataForSEO error is tried once more; an empty balance says so plainly."""
+
+    def test_retry_once_then_succeed(self):
+        from unittest import mock
+        from aeo import engines
+        from webapp.cc import qn
+        answers = [{"tasks": [{"status_code": 40101, "status_message": "temporary"}]}, {"tasks": [{"status_code": 20000, "result": []}]}]
+        with mock.patch.object(engines, "_post", side_effect=answers) as post, mock.patch.object(engines, "_dfs_headers", return_value={}), \
+                mock.patch.object(qn, "RETRY_PAUSE", 0):
+            resp, task, err = qn._dfs("u", {})
+        self.assertIsNone(err)
+        self.assertEqual(post.call_count, 2)
+
+    def test_no_retry_for_a_real_error_and_a_clear_balance_message(self):
+        from unittest import mock
+        from aeo import engines
+        from webapp.cc import qn
+        with mock.patch.object(engines, "_post", return_value={"tasks": [{"status_code": 40210, "status_message": "Insufficient funds"}]}) as post, \
+                mock.patch.object(engines, "_dfs_headers", return_value={}), mock.patch.object(qn, "RETRY_PAUSE", 0):
+            _, _, err = qn._dfs("u", {})
+        self.assertEqual(post.call_count, 1)
+        self.assertIn("balance has run out", err)
+        with mock.patch.object(engines, "_post", side_effect=OSError("reset")) as post, mock.patch.object(engines, "_dfs_headers", return_value={}), \
+                mock.patch.object(qn, "RETRY_PAUSE", 0):
+            resp, task, err = qn._dfs("u", {})
+        self.assertEqual((post.call_count, task), (2, None))

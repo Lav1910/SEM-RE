@@ -91,3 +91,14 @@ class Publishing(WithApp):
             boss.post(f"/content/items/{iid}/publish", data={"csrf": "t", "confirm": "yes"})  # same person who finalised
             self.assertEqual(self.db.q("SELECT wp_status FROM ct_items WHERE id=?", (iid,), one=True)["wp_status"], "draft")
             self.assertEqual(self.client("p2am").post(f"/content/items/{iid}/publish", data={"csrf": "t", "confirm": "yes"}).status_code, 404)
+
+
+class CallToAction(unittest.TestCase):
+    def test_markdown_link_becomes_a_link_and_goes_to_wordpress(self):
+        from webapp.content import publish as P
+        body = {"body_markdown": "## A\n\nText.", "cta": "Use the [contact page](https://example.com/contact/) to ask.", "faq": []}
+        self.assertIn('href="https://example.com/contact/"', P.cta_html(body))
+        self.assertNotIn("](", P.cta_html(body))
+        self.assertIn("contact page</a>", P.post_html(body))
+        self.assertNotIn("contact page", P.post_html(body, cta=False))
+        self.assertNotIn("nofollow", P.post_html({"body_markdown": "See [our services](https://example.com/services/).", "cta": "x"}))

@@ -218,7 +218,7 @@ def ct_item_preview(iid):
     media = P.media_for(iid)
     feat = next((m for m in media if m["role"] == "featured"), None)
     inline = [m for m in media if m["role"] != "featured"]
-    html = P.post_html({**body, "faq": []})
+    html = P.post_html(body, faq=False, cta=False)
     if inline:  # inline images go after the second section, as the WordPress post would place them
         parts = html.split("<h2", 3)
         if len(parts) > 2:
@@ -227,4 +227,5 @@ def ct_item_preview(iid):
     t = qtheme.theme_for(c["id"])
     lg = logos().get(c["id"])
     return render_template("ct_preview.html", it=it, c=c, v=v, b=body, html=html, feat=feat, t=t, fonts_url=qtheme.fonts_url(t),
-                           logo=url_for("ct_logo", cid=c["id"], v=lg["v"]) if lg and lg.get("has") else None, final=P.is_final(it))
+                           logo=url_for("ct_logo", cid=c["id"], v=lg["v"]) if lg and lg.get("has") else None, final=P.is_final(it),
+                           cta=P.cta_html(body))

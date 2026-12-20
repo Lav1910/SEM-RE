@@ -13,6 +13,7 @@ import json
 import logging
 import re
 import secrets
+import time
 
 from aeo import kv
 from webapp import db
@@ -365,6 +366,45 @@ def _trends_locations(inp):
     return [f"{inp['state']},{country}", country] if inp.get("state") else [country]
 
 
+# change 119: DataForSEO sometimes answers with a temporary error or drops the connection; one more try after a short
+# pause usually works. Failed tasks aren't billed. 402xx means the account balance has run out.
+RETRY_PAUSE = 2.0
+TEMP_CODES = {40101, 40202, 40209}
+
+
+def _temporary(code):
+    return isinstance(code, int) and (code >= 50000 or code in TEMP_CODES)
+
+
+def _dfs_message(task):
+    code = task.get("status_code")
+    if str(code).startswith("402"):
+        return "DataForSEO's account balance has run out. Top it up on the Admin page, then run the research again."
+    return f"DataForSEO {code}: {task.get('status_message')}"
+
+
+def _dfs(url, body):
+    """-> (resp, task, error). A dropped connection or a temporary DataForSEO error is tried once more."""
+    from aeo import engines
+    for attempt in (0, 1):
+        try:
+            resp = engines._post(url, [body], engines._dfs_headers())
+        except Exception as e:  # noqa: BLE001
+            if attempt == 0:
+                time.sleep(RETRY_PAUSE)
+                continue
+            return None, None, str(e)
+        task = (resp.get("tasks") or [{}])[0]
+        code = task.get("status_code")
+        if code in (20000, None):
+            return resp, task, None
+        if attempt == 0 and _temporary(code):
+            time.sleep(RETRY_PAUSE)
+            continue
+        return resp, task, _dfs_message(task)
+    return None, None, "no answer"
+
+
 def _trends(fid, inp, keywords, item_type, label):
     """One Google Trends request from the client's state (the country if DataForSEO doesn't know the state)."""
     from aeo import engines
@@ -372,15 +412,10 @@ def _trends(fid, inp, keywords, item_type, label):
     for loc in _trends_locations(inp):
         body = {"keywords": keywords, "location_name": loc, "language_code": "en", "type": "web", "time_range": "past_12_months",
                 "item_types": [item_type]}
-        try:
-            resp = engines._post("https://api.dataforseo.com/v3/keywords_data/google_trends/explore/live", [body], engines._dfs_headers())
-        except Exception as e:  # noqa: BLE001
-            last = str(e)
-            continue
-        task = (resp.get("tasks") or [{}])[0]
-        if task.get("status_code") not in (20000, None):
-            last = f"DataForSEO {task.get('status_code')}: {task.get('status_message')}"
-            if "location" in last.lower():
+        resp, task, err = _dfs("https://api.dataforseo.com/v3/keywords_data/google_trends/explore/live", body)
+        if err:
+            last = err
+            if task is None or "location" in err.lower():
                 continue
             break
         items = []
@@ -436,17 +471,11 @@ def people_also_ask(fid, inp, query, place):
     market = {"city": inp["city"], "state": inp["state"], "country": inp.get("country") or "US"}
     last = None
     for loc in engines._dfs_locations(market):
-        try:
-            resp = engines._post("https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
-                                 [{"keyword": query, "location_name": loc, "language_code": "en", "device": "desktop", "depth": 10}],
-                                 engines._dfs_headers())
-        except Exception as e:  # noqa: BLE001
-            last = str(e)
-            continue
-        task = (resp.get("tasks") or [{}])[0]
-        if task.get("status_code") not in (20000, None):
-            last = f"DataForSEO {task.get('status_code')}: {task.get('status_message')}"
-            if "location" in last.lower():
+        resp, task, err = _dfs("https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+                               {"keyword": query, "location_name": loc, "language_code": "en", "device": "desktop", "depth": 10})
+        if err:
+            last = err
+            if task is None or "location" in err.lower():
                 continue
             break
         paa, related = [], []
