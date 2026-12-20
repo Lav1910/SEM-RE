@@ -465,9 +465,39 @@
     } else pBtn.disabled = true;
     prop('priority', 'Priority', pBtn);
     prop('type', 'Type', el('span', { class: 'seo-kind k-' + (t.type || 'general'), text: t.type_label || 'General SEO' }));
-    var tags = el('div', { class: 'sd-tags' });
-    (t.tags || []).forEach(function (g) { tags.appendChild(el('span', { class: 'sd-tag', text: g })); });
+    // tags: the space's own tags, in their ClickUp colours; add and remove (change 117). "seo" stays: it's how Keystone finds SEO tasks
+    var tags = el('div', { class: 'sd-tags' }), tcol = j.tag_colors || {}, stags = j.space_tags || [];
+    function tagColor(name) {
+      var hit = stags.filter(function (x) { return x.name.toLowerCase() === String(name).toLowerCase(); })[0];
+      return safeColor((tcol[name] || {}).bg || (hit || {}).bg, '#0A686A');
+    }
+    var haveTags = (t.tags || []).map(function (g) { return String(g).toLowerCase(); });
+    (t.tags || []).forEach(function (g) {
+      var chip = el('span', { class: 'sd-tag', style: '--c:' + tagColor(g) }, [el('span', { class: 'sd-tdot' }), el('span', { text: g })]);
+      if (canWrite && String(g).toLowerCase() !== 'seo') {
+        var rm = el('button', { type: 'button', class: 'sd-rm', 'aria-label': 'Remove tag ' + g, title: 'Remove tag' }, [icon(ICONS.close)]);
+        rm.addEventListener('click', function () { change('tag_remove', g, 'Tag removed in ClickUp'); });
+        chip.appendChild(rm);
+      }
+      tags.appendChild(chip);
+    });
     if (!(t.tags || []).length) tags.appendChild(el('span', { class: 'sd-empty', text: 'Empty' }));
+    if (canWrite) {
+      var addT = el('button', { type: 'button', class: 'sd-add', 'aria-label': 'Add or remove tags', title: 'Tags', 'aria-haspopup': 'listbox' }, [icon(ICONS.plus)]);
+      addT.addEventListener('click', function () {
+        var items = stags.slice().sort(function (a, b) {
+          var ah = haveTags.indexOf(a.name.toLowerCase()) >= 0, bh = haveTags.indexOf(b.name.toLowerCase()) >= 0;
+          return ah !== bh ? (ah ? -1 : 1) : a.name.localeCompare(b.name);
+        }).map(function (x) {
+          return { label: x.name, value: x.name, color: safeColor(x.bg, '#0A686A'), checked: haveTags.indexOf(x.name.toLowerCase()) >= 0 };
+        });
+        menu(addT, items, function (it) {
+          if (it.checked && it.value.toLowerCase() === 'seo') { say('Keystone finds SEO tasks by the seo tag, so it stays. Remove it in ClickUp if you mean to.', false); return; }
+          change(it.checked ? 'tag_remove' : 'tag_add', it.value, it.checked ? 'Tag removed in ClickUp' : 'Tag added in ClickUp');
+        }, { search: 'Search tags', title: stags.length ? 'Tags in this space' : 'No tags in this ClickUp space yet' });
+      });
+      tags.appendChild(addT);
+    }
     prop('tags', 'Tags', tags);
     main.appendChild(grid);
 
@@ -483,7 +513,7 @@
       var head = el('div', { class: 'sd-chead' }, [el('b', { text: name })]);
       if (via) head.appendChild(el('span', { class: 'sd-via', text: 'via Keystone' }));
       head.appendChild(el('time', { text: ago(c.at), title: c.at ? new Date(c.at * 1000).toLocaleString() : '' }));
-      feed.appendChild(el('li', { class: 'sd-comment' }, [avatar(name, via ? '#0A686A' : c.color, via ? '' : c.initials), el('div', { class: 'sd-cbody' }, [head, el('div', { class: 'sd-ctext' }, [markdown(text)])])]));
+      feed.appendChild(el('li', { class: 'sd-comment' + (via ? ' is-ks' : '') }, [avatar(name, via ? '#0A686A' : c.color, via ? '' : c.initials), el('div', { class: 'sd-cbody' }, [head, el('div', { class: 'sd-ctext' }, [markdown(text)])])]));
     });
     if (!(j.comments || []).length) feed.appendChild(el('li', { class: 'sd-none', text: 'No comments yet.' }));
     side.appendChild(feed);
