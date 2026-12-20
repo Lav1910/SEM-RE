@@ -274,13 +274,27 @@ def wp_disconnect(client_id, by):
     log("wp_removed", client_id=client_id, actor=by)
 
 
-def post_html(body):
+def _plain_links(html):
+    """Blog posts go on the client's own site: links there are ordinary links, not nofollow ones that open new tabs
+    (the app's markdown adds those for links shown inside Keystone). Change 119."""
+    return html.replace(' target="_blank" rel="noopener nofollow"', '')
+
+
+def cta_html(body):
+    """The call to action as HTML: its markdown link becomes a real link (change 119)."""
     from webapp import markdown
-    html = str(markdown.render(body.get("body_markdown") or "", levels=True))
-    faq = body.get("faq") or []
+    return _plain_links(str(markdown.render(body.get("cta") or ""))) if (body.get("cta") or "").strip() else ""
+
+
+def post_html(body, faq=True, cta=True):
+    from webapp import markdown
+    html = _plain_links(str(markdown.render(body.get("body_markdown") or "", levels=True)))
+    faq = (body.get("faq") or []) if faq else []
     if faq:
         html += "\n<h2>Frequently asked questions</h2>\n" + "\n".join(
             f"<h3>{_esc(f.get('q'))}</h3>\n<p>{_esc(f.get('a'))}</p>" for f in faq if isinstance(f, dict) and f.get("q"))
+    if cta and cta_html(body):
+        html += "\n" + cta_html(body)
     return html
 
 

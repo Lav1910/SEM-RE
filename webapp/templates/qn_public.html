@@ -137,7 +137,7 @@ a { color:var(--q-link); }
       <span class="logo">{% if logo_url %}<img src="{{ logo_url }}" alt="{{ c.name }}">{% else %}<span>{{ c.name[:2]|upper }}</span>{% endif %}</span>
       <span class="pill label">Content questionnaire</span>
     </div>
-    <div class="eyebrow label"><span>{{ c.name }}</span><i>·</i><span>{{ qs|length }} questions</span><i>·</i><span>About {{ minutes }} minutes</span><i>·</i><span>{{ today }}</span></div>
+    <div class="eyebrow label"><span>{{ c.name }}</span><i>·</i><span>{{ qs|length }} questions</span><i>·</i><span>About {{ minutes }} minutes</span><i>·</i><span><time class="q-today" datetime="{{ today_iso }}">{{ today }}</time></span></div>
     <h1>Help us tell {{ c.name }}'s story</h1>
     <p class="sub">Prepared by Home Builder Marketers for {{ c.name }}</p>
     <p class="note">Your answers go only to the team writing your marketing. Nothing is published without your OK.</p>
@@ -214,7 +214,7 @@ a { color:var(--q-link); }
       <span class="saved" id="q-saved">{{ 'Preview: nothing is saved' if preview else ('Practice mode: nothing is saved' if team_view else 'Saved as you type') }}</span></div>
   </section>
 
-  <footer class="foot"><span class="label">{{ c.name }} · Content questionnaire · Prepared by Home Builder Marketers</span><span class="label">{{ today }}</span></footer>
+  <footer class="foot"><span class="label">{{ c.name }} · Content questionnaire · Prepared by Home Builder Marketers</span><span class="label"><time class="q-today" datetime="{{ today_iso }}">{{ today }}</time></span></footer>
 </main>
 <script>
 (function () {
@@ -298,5 +298,8 @@ a { color:var(--q-link); }
   {% endif %}
 })();
 </script>
+<script>/* change 119: today's date where the reader is, not where the server is */
+(function () { try { var s = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  document.querySelectorAll('time.q-today').forEach(function (t) { t.textContent = s; }); } catch (e) {} })();</script>
 </body>
 </html>

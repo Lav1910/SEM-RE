@@ -129,7 +129,7 @@ def cc_qn_preview(cid):
     from .core import today
     d = today()
     return render_template("qn_public.html", c=c, t=t, qs=qs, sections=qn.SECTIONS, blurbs=qn.SECTION_BLURBS, preview=True, sample=sample,
-                           fonts_url=qtheme.fonts_url(t), logo_url=logo_url, today=f"{d.day} {d:%B %Y}")
+                           fonts_url=qtheme.fonts_url(t), logo_url=logo_url, today=f"{d.day} {d:%B %Y}", today_iso=d.isoformat())
 
 
 @app.route("/delivery/questionnaires/client/<int:cid>/new", methods=["POST"])
@@ -325,7 +325,7 @@ def qn_client_form(token):
                            preview=False, team_view=team, sample=False, live=not team, ans={k: v["value"] for k, v in a.items()},
                            photos_url=f["photos_url"] or "", submitted=f["submitted_at"], token=token, csrf=session.get("csrf"),
                            fonts_url=qtheme.fonts_url(t), logo_url=url_for("qn_client_logo", token=token),
-                           today=f"{d.day} {d:%B %Y}")
+                           today=f"{d.day} {d:%B %Y}", today_iso=d.isoformat())
 
 
 @app.route("/q/<token>/logo")
