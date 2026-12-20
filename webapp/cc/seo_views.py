@@ -188,6 +188,8 @@ def cc_seo_task_write(task_id):
             seo.set_assignee(task_id, f.get("value"), what == "assignee_add", g.user["email"])
         elif what == "priority":
             seo.set_priority(task_id, f.get("value"), g.user["email"])
+        elif what == "description":
+            seo.set_description(task_id, f.get("value"), g.user["email"])
         elif what in ("tag_add", "tag_remove"):
             seo.set_tag(task_id, f.get("value"), what == "tag_add", g.user["email"])
         elif what == "comment":
@@ -203,6 +205,12 @@ def cc_seo_task_write(task_id):
     except clickup.ClickUpError as e:
         return _json_error(f"Nothing changed in Keystone. {e}", 502)
     out = {"ok": True, "task": _task_view(task_id)}
+    if what == "description":  # read back what ClickUp now holds, so the panel shows its version
+        try:
+            live = clickup.task(task_id)
+            out["description"] = (live.get("markdown_description") or live.get("text_content") or live.get("description") or "")[:20000]
+        except clickup.ClickUpError:
+            out["description"] = (f.get("value") or "").strip()
     if what == "comment":
         try:
             out["comments"] = clickup.comments(task_id)

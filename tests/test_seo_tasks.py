@@ -256,6 +256,17 @@ class Writes(WithApp):
         _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_priority, "t3", "asap", "a@b"))
         self.assertEqual(sent, [])
 
+    def test_description_is_written_as_markdown_and_can_be_cleared(self):
+        _, sent = self.run_with(lambda: seo.set_description("t3", "## Plan\r\n- two posts", "a@b"))
+        self.assertEqual(sent, [("PUT", "/task/t3", {"markdown_content": "## Plan\n- two posts", "description": "## Plan\n- two posts"})])
+        _, sent = self.run_with(lambda: seo.set_description("t3", "   ", "a@b"))
+        self.assertEqual(sent, [("PUT", "/task/t3", {"description": " "})])
+        _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_description, "t3", "x" * 20001, "a@b"))
+        self.assertEqual(sent, [])
+        seo.save_settings("test", write_mode="off")
+        _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_description, "t3", "new", "a@b"))
+        self.assertEqual(sent, [])
+
     def test_tags_add_and_remove_but_seo_stays(self):
         """Change 117: one of the space's tags goes on or comes off; the seo tag can't be removed here."""
         live = {"id": "t3", "name": "x", "status": {"status": "to do", "type": "open"}, "list": {"id": "103", "name": "Sandbox"},

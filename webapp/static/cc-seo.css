@@ -247,3 +247,15 @@
 .sd-msearch:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px color-mix(in srgb, var(--teal) 14%, transparent); }
 .sd-props { padding:6px 0; border-top:1px solid color-mix(in srgb, var(--line) 70%, transparent); border-bottom:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .sd-pval .seo-kind { margin-left:0; }
+
+/* change 118: editing the description */
+.sd-dhead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:26px 0 10px; } .sd-dhead .sd-h { margin:0; }
+.sd-edit { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 10px; border:1px solid transparent; border-radius:7px; background:none;
+  font:500 12.5px var(--font); color:var(--muted); cursor:pointer; }
+.sd-edit .sd-ico { width:14px; height:14px; color:var(--teal); }
+.sd-edit:hover { color:var(--teal); background:color-mix(in srgb, var(--teal) 8%, transparent); border-color:color-mix(in srgb, var(--teal) 28%, transparent); }
+.sd-edit:focus-visible { outline:2px solid var(--teal); outline-offset:1px; }
+.sd-dedit { width:100%; min-height:160px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; resize:vertical; background:var(--gx-paper, #fff);
+  font:14px/1.6 var(--font); color:var(--ink); }
+.sd-dedit:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px color-mix(in srgb, var(--teal) 14%, transparent); }
+.sd-dfoot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; flex-wrap:wrap; } .sd-dacts { display:flex; gap:8px; }

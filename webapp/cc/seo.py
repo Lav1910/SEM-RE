@@ -412,6 +412,19 @@ def set_priority(task_id, value, by):
     return _put(t, {"priority": PRIORITIES.get(v)}, "priority", {"from": t["priority"], "to": v or None}, by)
 
 
+MAX_DESCRIPTION = 20000
+
+
+def set_description(task_id, text, by):
+    """The task's description, as markdown (change 118). ClickUp keeps the formatting from markdown_content; empty clears it."""
+    t = _task(task_id)
+    text = (text or "").replace("\r\n", "\n").strip()
+    if len(text) > MAX_DESCRIPTION:
+        raise WriteRefused(f"Descriptions can be up to {MAX_DESCRIPTION:,} characters.")
+    body = {"markdown_content": text, "description": text} if text else {"description": " "}
+    return _put(t, body, "description", {"chars": len(text)}, by)
+
+
 def space_tags(space_id, refresh=False):
     """The space's tags for the tag picker, [{name, fg, bg}], cached for a day (change 117)."""
     if not space_id:
