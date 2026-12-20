@@ -138,6 +138,8 @@ def cc_seo_task(task_id):
         out["description"] = (t.get("markdown_description") or t.get("text_content") or t.get("description") or "")[:20000]
         out["priority"] = (t.get("priority") or {}).get("priority") if isinstance(t.get("priority"), dict) else None
         seo.store_task(row["client_id"], t)  # opening a task also brings it up to date here
+        out["tag_colors"] = {str(g.get("name") or ""): {"fg": g.get("tag_fg") or "", "bg": g.get("tag_bg") or ""} for g in t.get("tags") or []}
+        out["space_tags"] = seo.space_tags(str((t.get("space") or {}).get("id") or ""))
         out["comments"] = clickup.comments(task_id)
         out["statuses"] = seo.statuses_for(row["list_id"]) if row["list_id"] else []
     except clickup.NotConnected:
@@ -186,6 +188,8 @@ def cc_seo_task_write(task_id):
             seo.set_assignee(task_id, f.get("value"), what == "assignee_add", g.user["email"])
         elif what == "priority":
             seo.set_priority(task_id, f.get("value"), g.user["email"])
+        elif what in ("tag_add", "tag_remove"):
+            seo.set_tag(task_id, f.get("value"), what == "tag_add", g.user["email"])
         elif what == "comment":
             seo.comment(task_id, f.get("value"), g.user["email"], g.user["name"] or g.user["email"])
         else:

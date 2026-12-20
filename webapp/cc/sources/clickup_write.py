@@ -3,6 +3,7 @@ through here, and only to these endpoints:
 
   PUT  /task/{id}             status, start/due dates, assignees
   POST /task/{id}/comment     a comment (always prefixed with who sent it from Keystone)
+  POST/DELETE /task/{id}/tag/{name}   adding or removing one of the space's existing tags (change 117)
   POST /list/{id}/task        a new task in a list
   POST /team/{id}/webhook     live updates (an owner's one-off setup)
   DELETE /webhook/{id}        switching live updates off
@@ -21,6 +22,8 @@ from . import clickup
 
 ALLOWED = [("PUT", re.compile(r"^/task/[A-Za-z0-9_-]+$")),
            ("POST", re.compile(r"^/task/[A-Za-z0-9_-]+/comment$")),
+           ("POST", re.compile(r"^/task/[A-Za-z0-9_-]+/tag/[A-Za-z0-9%._~-]+$")),
+           ("DELETE", re.compile(r"^/task/[A-Za-z0-9_-]+/tag/[A-Za-z0-9%._~-]+$")),
            ("POST", re.compile(r"^/list/[0-9]+/task$")),
            ("POST", re.compile(r"^/team/[0-9]+/webhook$")),
            ("DELETE", re.compile(r"^/webhook/[A-Za-z0-9_-]+$"))]

@@ -256,6 +256,25 @@ class Writes(WithApp):
         _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_priority, "t3", "asap", "a@b"))
         self.assertEqual(sent, [])
 
+    def test_tags_add_and_remove_but_seo_stays(self):
+        """Change 117: one of the space's tags goes on or comes off; the seo tag can't be removed here."""
+        live = {"id": "t3", "name": "x", "status": {"status": "to do", "type": "open"}, "list": {"id": "103", "name": "Sandbox"},
+                "space": {"id": "77"}, "tags": [{"name": "seo"}, {"name": "gbp"}]}
+        space = [{"name": "gbp", "fg": "", "bg": "#04A9F4"}, {"name": "Urgent Fix", "fg": "", "bg": "#E50000"}, {"name": "seo", "fg": "", "bg": ""}]
+        with mock.patch.object(clickup, "task", return_value=live), mock.patch.object(seo, "space_tags", return_value=space):
+            _, sent = self.run_with(lambda: seo.set_tag("t3", "urgent fix", True, "a@b"))
+            self.assertEqual([x[:2] for x in sent], [("POST", "/task/t3/tag/Urgent%20Fix")])
+            _, sent = self.run_with(lambda: seo.set_tag("t3", "gbp", False, "a@b"))
+            self.assertEqual([x[:2] for x in sent], [("DELETE", "/task/t3/tag/gbp")])
+            _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_tag, "t3", "seo", False, "a@b"))
+            self.assertEqual(sent, [])
+            _, sent = self.run_with(lambda: self.assertRaises(seo.WriteRefused, seo.set_tag, "t3", "made up", True, "a@b"))
+            self.assertEqual(sent, [])
+        self.assertTrue(clickup_write.allowed("DELETE", "/task/t3/tag/gbp"))
+        self.assertFalse(clickup_write.allowed("DELETE", "/task/t3"))
+        log = self.db.q("SELECT action, ok FROM cc_clickup_writes WHERE task_id='t3' AND action LIKE 'tag_%' ORDER BY id", )
+        self.assertEqual([(r["action"], r["ok"]) for r in log], [("tag_add", 1), ("tag_remove", 1)])
+
     def test_a_failed_write_is_logged_and_changes_nothing_here(self):
         def refuse(req, timeout):
             raise urllib.error.HTTPError(req.full_url, 400, "bad", {}, io.BytesIO(b'{"err": "Status not found"}'))

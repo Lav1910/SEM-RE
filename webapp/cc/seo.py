@@ -7,7 +7,7 @@ What counts as SEO, per client:
 - an owner can switch any list on or off for a client, and any single task on or off. A task tagged "seo" in ClickUp
   always counts.
 
-Write-back (status, start/due dates, assignees, comments, new tasks) goes to ClickUp through clickup_write, only when:
+Write-back (status, start/due dates, assignees, priority, tags, comments, new tasks) goes to ClickUp through clickup_write, only when:
 - the person is a Delivery owner (viewers can look and refresh), and
 - the write-back switch allows it: "off", "test" (only the chosen test list), or "on" (any SEO task of a linked client).
 Every attempt is logged with who, what and the result. ClickUp shows the change as the API token's owner, so a comment
@@ -18,6 +18,7 @@ Keeping in step with ClickUp: a client's tasks are read again when the page is o
 ClickUp change then updates the task here within seconds.
 """
 import datetime
+import urllib.parse
 import hashlib
 import hmac
 import json
@@ -409,6 +410,62 @@ def set_priority(task_id, value, by):
     if v and v not in PRIORITIES:
         raise WriteRefused("That isn't a ClickUp priority.")
     return _put(t, {"priority": PRIORITIES.get(v)}, "priority", {"from": t["priority"], "to": v or None}, by)
+
+
+def space_tags(space_id, refresh=False):
+    """The space's tags for the tag picker, [{name, fg, bg}], cached for a day (change 117)."""
+    if not space_id:
+        return []
+    key = f"cc_clickup_tags:{space_id}"
+    cached = kv.get(key, None)
+    if cached and not refresh and now() - cached.get("at", 0) < 86400:
+        return cached["tags"]
+    try:
+        raw = clickup.get(f"/space/{space_id}/tag").get("tags") or []
+    except (clickup.ClickUpError, clickup.NotConnected):
+        return (cached or {}).get("tags") or []
+    tags = sorted(({"name": str(x.get("name") or ""), "fg": x.get("tag_fg") or "", "bg": x.get("tag_bg") or ""} for x in raw if x.get("name")),
+                  key=lambda x: x["name"].lower())
+    kv.update(key, lambda _: {"at": now(), "tags": tags}, None)
+    return tags
+
+
+KEEP_TAGS = {"seo"}  # Keystone finds SEO tasks by this tag; taking it off would hide the task here
+
+
+def set_tag(task_id, name, add, by):
+    """Add or remove one of the space's existing tags. ClickUp answers with nothing, so the task is read back after."""
+    t = _task(task_id)
+    guard(t["list_id"], t)
+    live = clickup.task(t["task_id"])
+    space = str((live.get("space") or {}).get("id") or "")
+    name = (name or "").strip()
+    have = {str(g.get("name") or "").lower() for g in live.get("tags") or []}
+    if add:
+        known = {x["name"].lower(): x["name"] for x in space_tags(space)}
+        if name.lower() not in known:
+            known = {x["name"].lower(): x["name"] for x in space_tags(space, refresh=True)}
+        if name.lower() not in known:
+            raise WriteRefused("That tag isn't in this ClickUp space. Create it in ClickUp first.")
+        name = known[name.lower()]
+        if name.lower() in have:
+            return store_task(t["client_id"], live)
+    else:
+        if name.lower() in KEEP_TAGS:
+            raise WriteRefused("Keystone uses the seo tag to find SEO tasks, so it can't be removed here. Remove it in ClickUp if you mean to.")
+        if name.lower() not in have:
+            return store_task(t["client_id"], live)
+    action = "tag_add" if add else "tag_remove"
+    path = f"/task/{t['task_id']}/tag/{urllib.parse.quote(name, safe='')}"
+    try:
+        clickup_write.send("POST" if add else "DELETE", path)
+    except (clickup.ClickUpError, clickup.NotConnected) as e:
+        _log(t["client_id"], t["task_id"], t["list_id"], action, {"tag": name}, by, False, str(e))
+        raise
+    _log(t["client_id"], t["task_id"], t["list_id"], action, {"tag": name}, by, True)
+    res = clickup.task(t["task_id"])
+    res.setdefault("list", {"id": t["list_id"], "name": t.get("list_name")})
+    return store_task(t["client_id"], res)
 
 
 def comment(task_id, text, by, by_name):

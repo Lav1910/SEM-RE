@@ -162,7 +162,12 @@
   font:500 13px var(--font); color:var(--ink); cursor:pointer; }
 .sd-prio .sd-ico { color:var(--c); fill:var(--c); fill-opacity:.25; } .sd-prio.is-empty { color:var(--muted); font-weight:400; }
 .sd-prio:hover:not(:disabled) { background:var(--gx-soft, #F1F5F5); border-color:var(--line); } .sd-prio:disabled { cursor:default; }
-.sd-tags { display:flex; flex-wrap:wrap; gap:6px; } .sd-tag { font-size:12px; padding:2px 8px; border-radius:4px; background:var(--soft, #E7EEEE); color:var(--ink); }
+.sd-tags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.sd-tag { --c:#0A686A; display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 4px 0 9px; border-radius:999px; font-size:12px; font-weight:500;
+  color:var(--ink); background:color-mix(in srgb, var(--c) 12%, transparent); border:1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+.sd-tag:not(:has(.sd-rm)) { padding-right:10px; }
+.sd-tdot { width:7px; height:7px; border-radius:50%; background:var(--c); flex:none; }
+.sd-tag:hover .sd-rm, .sd-tag .sd-rm:focus-visible { opacity:1; }
 
 .sd-h { font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--ink); margin:26px 0 10px; }
 .sd-desc { font-size:14px; line-height:1.65; color:var(--ink); }
@@ -222,3 +227,23 @@
 /* change 107: columns never touch (a right-aligned number next to left-aligned text ran together) */
 .seo-ctable th + th, .seo-ctable td + td { padding-left:18px; }
 .seo-ctable td.num, .seo-ctable th.num { padding-right:6px; white-space:nowrap; }
+
+/* change 117: tidier columns and a quiet signature-teal accent */
+.seo-drawer::before { content:''; position:absolute; left:0; right:0; top:0; height:3px; z-index:3; pointer-events:none;
+  background:linear-gradient(90deg, #0A686A, #0FB2B5 60%, color-mix(in srgb, #0FB2B5 20%, transparent)); }
+.sd-prop { grid-template-columns:132px minmax(0, 1fr); }
+.sd-plabel .sd-ico { color:var(--teal); opacity:.7; }
+.sd-prop:hover .sd-plabel .sd-ico { opacity:1; }
+/* every value starts on the same line: buttons pull back by their own padding */
+.sd-prio, .sd-dates > .sd-date:first-child .sd-dbtn { margin-left:-9px; } .sd-people > .sd-person:first-child { margin-left:-2px; }
+.sd-dbtn:hover:not(:disabled), .sd-prio:hover:not(:disabled) { background:color-mix(in srgb, var(--teal) 7%, transparent); border-color:color-mix(in srgb, var(--teal) 28%, transparent); }
+.sd-person:hover { background:color-mix(in srgb, var(--teal) 7%, transparent); }
+.sd-ib:hover:not(:disabled) { background:color-mix(in srgb, var(--teal) 8%, transparent); color:var(--teal); }
+.sd-h { display:flex; align-items:center; gap:8px; }
+.sd-h::before { content:''; width:3px; height:14px; border-radius:2px; background:var(--teal); opacity:.85; }
+.sd-count { color:var(--teal); background:color-mix(in srgb, var(--teal) 12%, transparent); font-weight:600; }
+.sd-comment.is-ks .sd-cbody { border-left:3px solid color-mix(in srgb, var(--teal) 55%, transparent); padding-left:10px; }
+.sd-mitem:hover, .sd-mitem:focus { background:color-mix(in srgb, var(--teal) 8%, transparent); }
+.sd-msearch:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px color-mix(in srgb, var(--teal) 14%, transparent); }
+.sd-props { padding:6px 0; border-top:1px solid color-mix(in srgb, var(--line) 70%, transparent); border-bottom:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.sd-pval .seo-kind { margin-left:0; }
