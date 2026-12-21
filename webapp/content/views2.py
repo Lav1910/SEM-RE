@@ -120,30 +120,44 @@ def ct_topic_update(tid):
     if act != "pick" or t["status"] != "suggested":
         return _back(c["id"], "#topics")
     reason = (request.form.get("override_reason") or "").strip()
-    if t["clash"] == "block" and len(reason) < 10:
-        flash("This keyword nearly matches an existing page. Give a reason (at least a few words) to use it anyway.", "bad")
+    try:
+        iid = pick_topic(t, c, _me(), g.ct_role, reason)
+    except PickError as e:
+        flash(str(e), "bad")
         return _back(c["id"], "#topics")
+    flash("Topic picked. It's now an item at the Idea stage.", "ok")
+    return redirect(url_for("ct_item", iid=iid))
+
+
+class PickError(Exception):
+    pass
+
+
+def pick_topic(t, c, by, role, reason=""):
+    """Use a suggested topic: it becomes this month's next open item for its kind (shared by the page and the AI
+    connection, change 120). Raises PickError with the reason when it can't."""
+    if t["status"] != "suggested":
+        raise PickError("That topic has already been used or dismissed.")
+    if t["clash"] == "block" and len(reason) < 10:
+        raise PickError("This keyword nearly matches an existing page. Give a reason (at least a few words) to use it anyway.")
     month = month_of(today())
     x = _load([c["id"]], month)[c["id"]]
     k = _month_view(x, month)["kinds"][t["kind"]]
     if k["state"] != "owed":
-        flash(f"No {KIND_ONE[t['kind']].lower()}s are owed this month for {c['name']}.", "bad")
-        return _back(c["id"], "#topics")
+        raise PickError(f"No {KIND_ONE[t['kind']].lower()}s are owed this month for {c['name']}.")
     used = {s["item"]["slot"] for s in k["slots"] if s["source"] == "module"}
     filled = sum(1 for s in k["slots"] if s["source"] in ("module", "outside"))
     if filled >= k["owed"]:
-        flash(f"Every {KIND_ONE[t['kind']].lower()} owed this month already has a topic or is live.", "bad")
-        return _back(c["id"], "#topics")
+        raise PickError(f"Every {KIND_ONE[t['kind']].lower()} owed this month already has a topic or is live.")
     slot = next(i for i in range(1, k["owed"] + 1) if i not in used)
     iid = db.x("""INSERT INTO ct_items (client_id, kind, month, slot, due, stage, title, keyword, topic_id, created_by, created_at, updated_at)
                   VALUES (?,?,?,?,?, 'idea', ?,?,?,?,?,?)""",
-               (c["id"], t["kind"], month, slot, D.due_for_slot(month, slot, k["owed"]), t["title"], t["keyword"], tid, _me(), now(), now()))
+               (c["id"], t["kind"], month, slot, D.due_for_slot(month, slot, k["owed"]), t["title"], t["keyword"], t["id"], by, now(), now()))
     db.x("UPDATE ct_topics SET status='picked', item_id=?, override_reason=?, override_by=?, override_at=? WHERE id=?",
-         (iid, reason or None, _me() if reason else None, now() if reason else None, tid))
-    log("topic_picked", client_id=c["id"], item_id=iid, actor=_me(), role=g.ct_role,
-        detail={"topic_id": tid, "keyword": t["keyword"], "clash": t["clash"], "override_reason": reason or None})
-    flash("Topic picked. It's now an item at the Idea stage.", "ok")
-    return redirect(url_for("ct_item", iid=iid))
+         (iid, reason or None, by if reason else None, now() if reason else None, t["id"]))
+    log("topic_picked", client_id=c["id"], item_id=iid, actor=by, role=role,
+        detail={"topic_id": t["id"], "keyword": t["keyword"], "clash": t["clash"], "override_reason": reason or None})
+    return iid
 
 
 # ---------------------------------------------------------------- items
