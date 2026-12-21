@@ -796,6 +796,15 @@ TOOLS = [
      {}, []),
 ]
 TOOL_MAP = {t[0]: t for t in TOOLS}
+TOOL_GATES = {}  # change 120: tools only some accounts may use (Keystone's), name -> function that says whether g.user may
+
+
+def _usable(t):
+    gate = TOOL_GATES.get(t[0])
+    try:
+        return gate() if gate else True
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _spec(t):
@@ -809,7 +818,12 @@ INSTRUCTIONS = ("AEO Snapshot measures how often AI assistants (ChatGPT, Gemini,
                 "recommend a home builder, compared with competitors, and turns it into a plan. You act as the signed-in Home "
                 "Builder Marketers team member. Typical flow: list_audits or start_audit, then get_audit_status until done, then "
                 "get_audit, get_audit_section for detail, create_client_link to share with the prospect and get_link_tracking to "
-                "see if they looked. The AI visibility score is 0-100 (higher is better). Audits cost money, so reuse recent ones.")
+                "see if they looked. The AI visibility score is 0-100 (higher is better). Audits cost money, so reuse recent ones. "
+                "Keystone, HBM's delivery workspace (for people with access): keystone_clients and keystone_client for client health, "
+                "flags and data sources; campaigns_* for each client's SEO tasks in ClickUp (changes are written to ClickUp); "
+                "questionnaire* for client questionnaires; blog_* for Blog Studio (research topics, write, check, finalise, WordPress). "
+                "Changes follow the same permissions, write-back setting and spending caps as the app. Verifying facts, approving "
+                "writing rules, settings and connecting accounts stay with people in the app.")
 
 
 # ---------------------------------------------------------------- the MCP endpoint
@@ -831,9 +845,11 @@ def _log(name, ok, detail=None, aid=None):
 
 def _call(params):
     name, args = params.get("name"), params.get("arguments") or {}
-    t = TOOL_MAP.get(name)
+    t = next((x for x in TOOLS if x[0] == name), None)
     if not t:
         return None, {"code": -32602, "message": f"Unknown tool: {name}"}
+    if not _usable(t):
+        return _tool_text("This tool isn't available to your account.", True), None
     if not isinstance(args, dict):
         return None, {"code": -32602, "message": "arguments must be an object"}
     if db.q("SELECT COUNT(*) AS n FROM agent_log WHERE user_id=? AND t>?", (g.user["id"], time.time() - 60), one=True)["n"] >= CALLS_PER_MINUTE:
@@ -868,12 +884,12 @@ def _handle(m):
         want = params.get("protocolVersion")
         return _rpc(mid, {"protocolVersion": want if want in PROTOCOLS else PROTOCOLS[0],
                           "capabilities": {"tools": {"listChanged": False}},
-                          "serverInfo": {"name": "aeo-snapshot", "title": "AEO Snapshot", "version": "1.0.0"},
+                          "serverInfo": {"name": "aeo-snapshot", "title": "AEO Snapshot and Keystone", "version": "1.1.0"},
                           "instructions": INSTRUCTIONS})
     if method == "ping":
         return _rpc(mid, {})
     if method == "tools/list":
-        return _rpc(mid, {"tools": [_spec(t) for t in TOOLS]})
+        return _rpc(mid, {"tools": [_spec(t) for t in TOOLS if _usable(t)]})
     if method == "tools/call":
         res, err = _call(params)
         return _rpc(mid, res, err)
@@ -998,3 +1014,6 @@ def admin_ai():
     security_event("ai_settings", g.user["email"], f"enabled={enabled} daily={daily}")
     flash("AI connection settings saved.", "good")
     return redirect(url_for("admin") + "#ai-connections")
+
+
+from . import mcp_keystone  # noqa: E402,F401  (change 120: Keystone's tools)
